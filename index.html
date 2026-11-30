@@ -8966,7 +8966,10 @@
       els.calendarMonthLabel.textContent = formatCalendarMonth(year, month);
       els.calendarMonthLabel.title = `查看${formatCalendarMonth(year, month)}的详细统计`;
       els.calendarMonthLabel.setAttribute("aria-label", els.calendarMonthLabel.title);
-      if (changed) updateCalendarActiveMonthStyles();
+      if (changed) {
+        updateCalendarActiveMonthStyles();
+        resizeCalendarToActiveMonth();
+      }
       if (changed && refreshDetails && !state.calendar.selectedDates.length) {
         renderCalendarSelection();
         renderCalendarDayPanel();
@@ -9008,7 +9011,6 @@
       updateCalendarLayoutControls();
       openModal("calendarModal");
       renderCalendar({ resetRange: true, preserveScroll: false });
-      resizeCalendarToActiveMonth();
       requestAnimationFrame(() => scrollCalendarToMonth(state.calendar.year, state.calendar.month, "auto"));
     }
 
@@ -9020,7 +9022,6 @@
       setCalendarActiveMonth(target.year, target.month, { refreshDetails: false });
       refreshCalendarSelection();
       ensureCalendarMonthRendered(target.year, target.month);
-      resizeCalendarToActiveMonth();
       scrollCalendarToMonth(target.year, target.month, "smooth");
     }
 
@@ -9031,7 +9032,6 @@
       setCalendarActiveMonth(today.getFullYear(), today.getMonth() + 1, { refreshDetails: false });
       refreshCalendarSelection();
       ensureCalendarMonthRendered(state.calendar.year, state.calendar.month);
-      resizeCalendarToActiveMonth();
       scrollCalendarToMonth(state.calendar.year, state.calendar.month, "smooth");
     }
 
@@ -9360,14 +9360,19 @@
         els.calendarScroll.style.removeProperty("height");
         return;
       }
-      const buttons = [...els.calendarGrid.querySelectorAll(".calendar-day[data-date]")].slice(0, 35);
-      if (!buttons.length) return;
-      const first = buttons[0];
-      const last = buttons.at(-1);
-      const contentTop = first.getBoundingClientRect().top;
-      const contentBottom = last.getBoundingClientRect().bottom;
-      const padding = 14;
-      els.calendarScroll.style.height = `${Math.max(1, Math.ceil(contentBottom - contentTop + padding))}px`;
+      const { year, month } = state.calendar;
+      const firstDay = new Date(year, month - 1, 1);
+      const leadingDays = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const weeks = Math.max(5, Math.ceil((leadingDays + daysInMonth) / 7));
+      const lastSunday = new Date(year, month - 1, weeks * 7 - leadingDays);
+      const first = els.calendarGrid.querySelector(`[data-date="${getLocalDateString(firstDay)}"]`);
+      const last = els.calendarGrid.querySelector(`[data-date="${getLocalDateString(lastSunday)}"]`);
+      if (!first || !last) return;
+
+      // 同一天多场或开启记账时，每周行高可能不同。
+      const height = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+      els.calendarScroll.style.height = `${Math.ceil(height)}px`;
     }
 
     function replaceCalendarControlIcon(button, iconName) {
@@ -9385,8 +9390,8 @@
       els.calendarDayPanel.classList.toggle("is-collapsed", summaryCollapsed);
 
       els.calendarExpandBtn.setAttribute("aria-pressed", String(expanded));
-      els.calendarExpandBtn.title = expanded ? "还原为五行" : "展开月历";
-      els.calendarExpandBtn.setAttribute("aria-label", expanded ? "将月历还原为五行高度" : "将月历展开到最大高度");
+      els.calendarExpandBtn.title = expanded ? "还原为整月高度" : "展开月历";
+      els.calendarExpandBtn.setAttribute("aria-label", expanded ? "将月历还原为整月高度" : "将月历展开到最大高度");
       replaceCalendarControlIcon(els.calendarExpandBtn, expanded ? "minimize-2" : "maximize-2");
 
       els.calendarSummaryToggle.setAttribute("aria-expanded", String(!summaryCollapsed));
@@ -9422,7 +9427,6 @@
       const anchorTop = anchor?.getBoundingClientRect().top;
       state.calendar.showLedger = !state.calendar.showLedger;
       renderCalendar();
-      resizeCalendarToActiveMonth();
       const nextAnchor = anchor && els.calendarGrid.querySelector(`[data-date="${anchor.dataset.date}"]`);
       if (nextAnchor) els.calendarScroll.scrollTop += nextAnchor.getBoundingClientRect().top - anchorTop;
     }
@@ -9462,6 +9466,7 @@
       if (preserveScroll) els.calendarScroll.scrollTop = previousScrollTop;
       setCalendarActiveMonth(state.calendar.year, state.calendar.month, { refreshDetails: false });
       updateCalendarActiveMonthStyles();
+      resizeCalendarToActiveMonth();
       renderCalendarSelection();
       renderCalendarDayPanel();
       refreshCalendarMemberHighlights();
@@ -9521,6 +9526,17 @@
       // months, so clicking its new statistics shortcut never opens an interim month.
       if (state.calendar.scrollTargetMonth) return;
       const viewport = els.calendarScroll.getBoundingClientRect();
+      if (!state.calendar.expanded) {
+        // 用第三个可见周的周四判定月份，五、六行切换时判定位置保持稳定。
+        const days = els.calendarGrid.children;
+        for (let thursday = 3; thursday + 14 < days.length; thursday += 7) {
+          if (days[thursday].getBoundingClientRect().bottom <= viewport.top) continue;
+          const { year, month } = parseCalendarMonthKey(days[thursday + 14].dataset.month);
+          setCalendarActiveMonth(year, month);
+          break;
+        }
+        return;
+      }
       const viewportCenter = viewport.top + viewport.height / 2;
       const monthScores = new Map();
       let best = null;
