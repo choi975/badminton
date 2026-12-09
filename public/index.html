@@ -2974,83 +2974,6 @@
       .inline-level-select { flex: 1; width: auto; min-width: 0; }
     }
 
-    .record-dialog {
-      width: min(760px, 100%);
-    }
-
-    #recordModal {
-      z-index: 60;
-    }
-
-    .record-form-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .record-members-head {
-      margin-bottom: 8px;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .record-members-list {
-      display: grid;
-      gap: 6px;
-      max-height: min(46vh, 420px);
-      overflow: auto;
-      padding-right: 2px;
-    }
-
-    .record-member-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 118px 86px 128px;
-      align-items: center;
-      gap: 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 7px 9px;
-      background: #fff;
-    }
-
-    .record-member-name {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-weight: 600;
-    }
-
-    .record-member-field {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 6px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .record-member-field input {
-      min-height: 32px;
-      padding: 4px 7px;
-    }
-
-    .record-member-plus {
-      color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .field-hint {
-      margin-top: 4px;
-      color: #9a5b00;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
     .modal.calendar-dialog {
       width: min(1100px, 100%);
       height: auto;
@@ -3545,7 +3468,7 @@
     }
 
     .calendar-day.member-highlighted {
-      background: var(--amber-soft);
+      background: color-mix(in srgb, #fff, var(--amber) var(--calendar-attendance-depth));
     }
 
     .calendar-day.member-highlighted:not(.selected):not(.today) {
@@ -3562,6 +3485,71 @@
 
     .calendar-day.member-highlighted .calendar-day-meta {
       opacity: 1;
+    }
+
+    .calendar-day[data-average-grade] {
+      background: color-mix(in srgb, #fff, var(--accent) var(--calendar-grade-depth));
+    }
+
+    .calendar-day[data-average-grade] .calendar-day-meta {
+      opacity: 1;
+    }
+
+    .calendar-day[data-average-grade]::after,
+    .calendar-day[data-member-count]::before {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calendar-day[data-average-grade]::after {
+      bottom: 4px;
+      left: 6px;
+      color: var(--accent-dark);
+      content: "均 " attr(data-average-grade);
+    }
+
+    .calendar-day[data-member-count]::before {
+      top: 5px;
+      right: 5px;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: color-mix(in srgb, #fff, var(--amber) var(--calendar-attendance-depth));
+      color: #713f00;
+      content: attr(data-member-count);
+    }
+
+    .calendar-day.has-multiple-sessions[data-member-count]::before {
+      right: 28px;
+    }
+
+    @media (max-width: 560px) {
+      .calendar-continuous-grid.show-average-grade .calendar-day { min-height: 84px; }
+      .calendar-continuous-grid.show-average-grade .calendar-day.has-multiple-sessions { min-height: 100px; }
+      .calendar-continuous-grid.show-average-grade.show-ledger .calendar-day { min-height: 102px; }
+      .calendar-continuous-grid.show-average-grade.show-ledger .calendar-day.has-multiple-sessions { min-height: 116px; }
+
+      .calendar-day[data-average-grade]::after {
+        left: 2px;
+        right: 2px;
+        font-size: 9px;
+        text-align: center;
+        content: attr(data-average-grade);
+      }
+
+      .show-ledger .calendar-day[data-average-grade]::after { bottom: 23px; }
+
+      .calendar-day[data-member-count]::before,
+      .calendar-day.has-multiple-sessions[data-member-count]::before {
+        right: 2px;
+        padding-inline: 1px;
+        font-size: 9px;
+      }
     }
 
     .calendar-day-panel {
@@ -3935,18 +3923,6 @@
     .calendar-record-player .amount {
       color: var(--accent-dark);
       font-weight: 700;
-    }
-
-    @media (max-width: 700px) {
-      .record-form-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .record-member-row {
-        grid-template-columns: 1fr 1fr;
-      }
-      .record-member-plus {
-        text-align: left;
-      }
     }
 
     /* Navigation preview shell. The page content below remains the original
@@ -5019,56 +4995,6 @@
     </div>
   </div>
 
-  <div id="recordModal" class="modal-backdrop">
-    <div class="modal record-dialog" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
-      <div class="modal-header">
-        <h2 id="recordTitle" class="modal-title">记录本次订场</h2>
-        <button class="modal-close-btn" data-close="recordModal" aria-label="关闭" title="关闭">×</button>
-      </div>
-      <div class="modal-body">
-        <div class="record-form-grid">
-          <div class="field">
-            <label for="recordDateInput">日期</label>
-            <input id="recordDateInput" type="date" autocomplete="off">
-          </div>
-          <div class="field record-basic-fee-field">
-            <label for="recordCourtCountInput">订场数量</label>
-            <input id="recordCourtCountInput" type="number" min="0.333" step="any" inputmode="decimal" autocomplete="off">
-            <div id="recordCourtCountHint" class="field-hint"></div>
-          </div>
-          <div class="field record-basic-fee-field">
-            <label for="recordCourtFeeInput">场地费</label>
-            <input id="recordCourtFeeInput" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
-          </div>
-          <div class="field record-basic-fee-field">
-            <label for="recordShuttlePriceInput">球单价</label>
-            <input id="recordShuttlePriceInput" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
-          </div>
-          <div class="field record-basic-fee-field">
-            <label for="recordShuttleCountInput">球个数</label>
-            <input id="recordShuttleCountInput" type="number" min="0" step="1" inputmode="numeric" autocomplete="off">
-          </div>
-        </div>
-        <div id="recordAdvancedArea" class="fee-advanced-area record-advanced-area" hidden>
-          <div class="fee-advanced-group">
-            <div class="fee-advanced-label">场地</div>
-            <div id="recordCourtPriceRows" class="fee-advanced-rows"></div>
-          </div>
-          <div class="fee-advanced-group">
-            <div class="fee-advanced-label">球</div>
-            <div id="recordShuttlePriceRows" class="fee-advanced-rows"></div>
-          </div>
-        </div>
-        <div class="record-members-head">归属成员（归属人数，A钱为该成员名下合计）</div>
-        <div id="recordMembersList" class="record-members-list"></div>
-      </div>
-      <div class="modal-footer">
-        <button data-close="recordModal">取消</button>
-        <button id="saveRecordBtn" class="primary-btn">保存记录</button>
-      </div>
-    </div>
-  </div>
-
   <div id="calendarModal" class="modal-backdrop nav-page">
     <div class="modal wide calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="calendarTitle">
       <div class="modal-header">
@@ -5084,9 +5010,10 @@
           <button id="calendarExpandBtn" class="calendar-layout-toggle" type="button" aria-label="将月历展开到最大高度" title="展开月历" aria-pressed="false" aria-controls="calendarScroll"><i data-lucide="maximize-2" aria-hidden="true"></i></button>
         </div>
         <div class="calendar-summary">
-          <span id="calendarSelectionText">当前月份：0 个场</span>
+          <span id="calendarSelectionText">当前月份：0 场球局 · 0 个场地 · 0 人次</span>
           <div class="calendar-summary-actions">
-            <button id="calendarUnitToggle" class="calendar-icon-toggle" type="button" aria-pressed="false" aria-controls="calendarGrid" aria-label="切换为场数（3小时=1个场）" title="当前显示小时，点击切换为场数（3小时=1个场）"><i data-lucide="arrow-left-right" aria-hidden="true"></i></button>
+            <button id="calendarGradeToggle" class="calendar-icon-toggle" type="button" aria-pressed="false" aria-controls="calendarGrid" aria-label="显示平均等级" title="按当天平均等级着色"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i></button>
+            <button id="calendarUnitToggle" class="calendar-icon-toggle" type="button" aria-controls="calendarGrid" aria-label="当前显示小时，点击切换为场地数" title="当前显示小时，点击切换为场地数"><i data-lucide="arrow-left-right" aria-hidden="true"></i></button>
             <button id="calendarLedgerToggle" class="calendar-icon-toggle calendar-ledger-toggle" type="button" aria-pressed="false" aria-controls="calendarGrid calendarLedgerTotal" aria-label="显示记账" title="显示日期和汇总栏中的记账金额"><i data-lucide="notebook-pen" aria-hidden="true"></i></button>
           </div>
         </div>
@@ -5271,7 +5198,6 @@
     <div class="modal medium shake-people-dialog" role="dialog" aria-modal="true" aria-labelledby="shakePeopleTitle">
       <div class="modal-header">
         <h2 id="shakePeopleTitle" class="modal-title">摇人</h2>
-        <button id="shakeCourtGroupsBtn" type="button" title="管理2～8人小团体与带人偏好">小团体与偏好</button>
         <div class="modal-header-actions">
           <button id="newShortRuleBtn" class="modal-add-btn" type="button" aria-label="新建规则" title="新建规则">+</button>
           <button class="modal-close-btn" data-close="shakePeopleModal" aria-label="关闭" title="关闭">×</button>
@@ -5530,8 +5456,6 @@
       paymentRule: { mode: "discount", amount: 3.5 },
       advancedRows: { court: [], shuttle: [] },
       advancedAutoDefaults: null,
-      recordRows: { court: [], shuttle: [] },
-      recordRawPlayers: [],
       paymentSettingsEditor: {
         joinNumbers: { "球友": [], "Hytronik": [] },
       },
@@ -5610,8 +5534,9 @@
         expanded: false,
         summaryCollapsed: false,
         showLedger: false,
-        showCourtCount: false,
-        highlightedMember: null,
+        unit: "hours",
+        showAverageGrade: false,
+        highlightedMembers: new Map(),
         highlightPointerStartedOnControl: false,
       },
       pendingSessionEdit: null,
@@ -5682,6 +5607,7 @@
       calendarTodayBtn: document.getElementById("calendarTodayBtn"),
       calendarLedgerToggle: document.getElementById("calendarLedgerToggle"),
       calendarUnitToggle: document.getElementById("calendarUnitToggle"),
+      calendarGradeToggle: document.getElementById("calendarGradeToggle"),
       calendarLedgerTotal: document.getElementById("calendarLedgerTotal"),
       calendarExpandBtn: document.getElementById("calendarExpandBtn"),
       calendarMonthLabel: document.getElementById("calendarMonthLabel"),
@@ -5832,20 +5758,6 @@
       photoViewer: document.getElementById("photoViewer"),
       photoFitToggleBtn: document.getElementById("photoFitToggleBtn"),
       photoDownloadBtn: document.getElementById("photoDownloadBtn"),
-      recordModal: document.getElementById("recordModal"),
-      recordTitle: document.getElementById("recordTitle"),
-      recordDateInput: document.getElementById("recordDateInput"),
-      recordCourtCountInput: document.getElementById("recordCourtCountInput"),
-      recordCourtCountHint: document.getElementById("recordCourtCountHint"),
-      recordCourtFeeInput: document.getElementById("recordCourtFeeInput"),
-      recordShuttlePriceInput: document.getElementById("recordShuttlePriceInput"),
-      recordShuttleCountInput: document.getElementById("recordShuttleCountInput"),
-      recordAdvancedArea: document.getElementById("recordAdvancedArea"),
-      recordCourtPriceRows: document.getElementById("recordCourtPriceRows"),
-      recordShuttlePriceRows: document.getElementById("recordShuttlePriceRows"),
-      recordBasicFeeFields: [...document.querySelectorAll(".record-basic-fee-field")],
-      recordMembersList: document.getElementById("recordMembersList"),
-      saveRecordBtn: document.getElementById("saveRecordBtn"),
       toast: document.getElementById("toast"),
     };
     let draggedMainColumnKey = null;
@@ -6112,6 +6024,7 @@
       els.calendarDetailNextBtn.addEventListener("click", () => shiftCalendarDetail(1));
       els.calendarLedgerToggle.addEventListener("click", toggleCalendarLedger);
       els.calendarUnitToggle.addEventListener("click", toggleCalendarUnit);
+      els.calendarGradeToggle.addEventListener("click", toggleCalendarAverageGrade);
       els.calendarExpandBtn.addEventListener("click", toggleCalendarExpanded);
       els.calendarSummaryToggle.addEventListener("click", toggleCalendarSummary);
       els.calendarModal.addEventListener("pointerdown", handleCalendarHighlightPointerDown, { capture: true });
@@ -6154,12 +6067,10 @@
       els.paymentHeinekenSortBtn.addEventListener("click", () => togglePaymentSortMode("Hytronik"));
       renderPaymentSortButtons();
       els.paymentCaptureBtn.addEventListener("click", copyPaymentScreenshot);
-      els.paymentRecordBtn.addEventListener("click", handleRecordPayment);
+      els.paymentRecordBtn.addEventListener("click", savePaymentRecordDirect);
       els.estimatorAdvancedBtn.addEventListener("click", toggleEstimatorAdvancedPanel);
       els.shuttleTypeRegistrationForm.addEventListener("submit", registerShuttleType);
       els.cancelShuttleTypeEditBtn.addEventListener("click", cancelShuttleTypeEdit);
-      els.recordCourtFeeInput.addEventListener("input", onRecordCourtFeeChange);
-      els.saveRecordBtn.addEventListener("click", saveRecordDialog);
       els.savePaymentSettingsBtn.addEventListener("click", () => savePaymentSettings());
       els.memberExitInvestigatorBtns.forEach((button) => {
         button.addEventListener("click", () => openMemberExitInvestigator(button.dataset.memberExitInvestigator));
@@ -6309,20 +6220,15 @@
 
     }
 
-    function recoverPreviousSessionSave(error, dialog = false) {
+    function recoverPreviousSessionSave(error) {
       if (error.code !== "PREVIOUS_SESSION_SAVED" || !error.data?.session) return false;
       const session = error.data.session;
       upsertSession(session);
       applyEdcBalanceResponse(error.data);
       applyGroupAttemptResponse(error.data.groupAttempt);
       finishSessionSaveFollowups(error.data);
-      if (dialog) {
-        els.recordModal.dataset.editing = "1"; els.recordModal.dataset.sessionId = String(session.id); els.recordModal.dataset.venue = session.venue;
-        els.recordModal.dataset.trainCourt = session.trainCourt === false ? "0" : "1";
-        els.recordModal.dataset.trainShuttle = session.trainShuttle === false ? "0" : "1";
-        els.recordModal.dataset.actualShuttleConfirmed = session.actualShuttleConfirmed === false ? "0" : "1";
-        els.recordTitle.textContent = "编辑已保存的订场记录";
-      } else state.pendingSessionEdit = { id: session.id, date: session.date, venue: session.venue, trainCourt: session.trainCourt, trainShuttle: session.trainShuttle, actualShuttleConfirmed: session.actualShuttleConfirmed };
+      state.pendingSessionEdit = { id: session.id, date: session.date, venue: session.venue, trainCourt: session.trainCourt, trainShuttle: session.trainShuttle, actualShuttleConfirmed: session.actualShuttleConfirmed };
+      els.paymentRecordBtn.textContent = "保存修改";
       setSync("上次记录已保存"); toast(error.message, 8000);
       return true;
     }
@@ -8409,15 +8315,6 @@
       els.calendarDetailTableWrap.scrollTop = 0;
     }
 
-    function inferCourtCounts(fee) {
-      if (!Number.isFinite(fee) || fee <= 0) return [];
-      const candidates = new Set();
-      const hourlyCount = CourtPricing.countForFee(fee);
-      if (hourlyCount !== null) candidates.add(hourlyCount);
-      if (fee % 80 === 0) candidates.add(fee / 80);
-      return [...candidates].sort((a, b) => a - b);
-    }
-
     function inferPreferredCourtCount(fee) {
       if (!Number.isFinite(fee) || fee <= 0) return null;
       const hourlyCount = CourtPricing.countForFee(fee);
@@ -8426,58 +8323,10 @@
       return null;
     }
 
-    function makeCourtCountHint(fee, candidates) {
-      if (!Number.isFinite(fee)) return "";
-      if (fee === 0) return "场地费为0，请填写订场数量";
-      if (candidates.length === 1 && CourtPricing.countForFee(fee) === candidates[0]) return "已按3小时70元、1小时24元、2小时47元自动推算";
-      if (candidates.length === 1) return `已按${formatCompactNumber(fee / candidates[0])}元/场自动推算`;
-      if (candidates.length > 1) return `可能是${candidates.map((count) => `${count}个场`).join("或")}，请确认`;
-      return "无法按标准场地费推算，请确认订场数量";
-    }
-
-    function onRecordCourtFeeChange() {
-      const fee = Number(els.recordCourtFeeInput.value);
-      const candidates = inferCourtCounts(fee);
-      els.recordCourtCountHint.textContent = makeCourtCountHint(fee, candidates);
-      if (candidates.length === 1) {
-        els.recordCourtCountInput.value = String(candidates[0]);
-      }
-    }
-
     function formatPaymentDate(dateString) {
       const date = parseLocalDate(dateString);
       if (Number.isNaN(date.getTime())) return dateString || "";
       return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
-    }
-
-    function handleRecordPayment() {
-      if (state.readOnly) {
-        toast("当前为只读模式，不能记录订场");
-        return;
-      }
-      const record = state.currentPaymentRecord;
-      if (!record) {
-        toast("没有可保存的群收款数据");
-        return;
-      }
-      if (hasUnknownShuttleType(record.shuttlePriceRows)) {
-        toast("未登记球型号，不能保存订场记录");
-        return;
-      }
-      if (state.pendingSessionEdit) {
-        openRecordDialogForChainEdit();
-        return;
-      }
-      if ((state.feeMode === "advanced" || Boolean(state.advancedRows?.court?.length))) {
-        void savePaymentRecordDirect(record.courtCount);
-        return;
-      }
-      const candidates = inferCourtCounts(record.courtFee);
-      if (candidates.length === 1) {
-        void savePaymentRecordDirect(candidates[0]);
-      } else {
-        openRecordDialog();
-      }
     }
 
     function appendTodoCounterMessage(messages, todoCounter) {
@@ -8493,64 +8342,66 @@
       }
     }
 
-    function openRecordDialogForChainEdit() {
+    async function savePaymentRecordDirect() {
+      if (state.sessionSaving) return;
+      if (state.readOnly) {
+        toast("当前为只读模式，无法保存订场记录");
+        return;
+      }
       const record = state.currentPaymentRecord;
-      const pending = state.pendingSessionEdit;
-      const advanced = (state.feeMode === "advanced" || Boolean(state.advancedRows?.court?.length));
-      const candidates = inferCourtCounts(record.courtFee);
-      openRecordDialog({
-        session: {
-          id: pending.id,
-          date: pending.date,
-          venue: pending.venue,
-          courtFee: record.courtFee,
-          shuttlePrice: record.shuttlePrice,
-          shuttleCount: record.shuttleCount,
-          courtCount: advanced ? record.courtCount : (candidates.length === 1 ? candidates[0] : ""),
-          courtPriceRows: record.courtPriceRows,
-          shuttlePriceRows: record.shuttlePriceRows,
-          players: record.players,
-          trainCourt: pending.trainCourt,
-          trainShuttle: pending.trainShuttle,
-          actualShuttleConfirmed: pending.actualShuttleConfirmed,
-        },
-      });
-    }
+      if (!record) {
+        toast("没有可保存的群收款数据");
+        return;
+      }
+      if (!Number.isFinite(record.courtCount) || record.courtCount <= 0) {
+        toast("请回到费用计算填写大于 0 的累计小时数");
+        return;
+      }
+      if (hasUnknownShuttleType(record.shuttlePriceRows)) {
+        toast("未登记球型号，不能保存订场记录");
+        return;
+      }
 
-    async function savePaymentRecordDirect(courtCount) {
-      if (state.sessionSaving || state.readOnly) return;
-      const record = state.currentPaymentRecord;
-      if (!record) return;
+      const pending = state.pendingSessionEdit;
+      const editing = Boolean(pending?.id);
       state.sessionSaving = true;
       els.paymentRecordBtn.disabled = true;
-      setSync("正在记录订场");
+      setSync(editing ? "正在保存修改" : "正在记录订场");
       try {
         const body = {
           date: getChainActivityDate(),
-          venue: "广羽",
-          courtCount,
+          venue: editing ? (pending.venue || "文体") : "广羽",
+          courtCount: record.courtCount,
           courtFee: record.courtFee,
           shuttlePrice: record.shuttlePrice,
           shuttleCount: record.shuttleCount,
           players: record.players,
-          // Saving a new record accepts the default training choice without a second dialog.
-          trainCourt: true,
-          trainShuttle: true,
-          actualShuttleConfirmed: true,
+          trainCourt: pending?.trainCourt !== false,
+          trainShuttle: pending?.trainShuttle !== false,
+          actualShuttleConfirmed: pending?.actualShuttleConfirmed !== false,
         };
         if (record.courtPriceRows?.length) body.courtPriceRows = record.courtPriceRows;
         if (record.shuttlePriceRows?.length) body.shuttlePriceRows = record.shuttlePriceRows;
-        const data = await saveSessionRequest("/api/sessions", body);
+        const data = await saveSessionRequest(editing ? `/api/sessions/${pending.id}` : "/api/sessions", body);
         upsertSession(data.session);
-        const balanceMessage = applyEdcBalanceResponse(data);
+        const balanceMessage = editing ? "" : applyEdcBalanceResponse(data);
         if (data.estimator) applyShuttleEstimator(data.estimator);
         finishSessionSaveFollowups(data);
         applyGroupAttemptResponse(data.groupAttempt);
+        state.currentPaymentRecord = null;
         state.sessionSaving = false;
         setSync("已保存");
         closeModal("paymentModal");
         renderTable();
-        const savedMessages = ["订场记录已保存"];
+        if (pending) {
+          state.pendingSessionEdit = null;
+          state.returnToCalendar = false;
+          globalThis.sessionPlannerController?.restoreToday();
+          closeModal("chainModal");
+          openModal("calendarModal");
+          renderCalendar();
+        }
+        const savedMessages = [editing ? "订场记录已更新" : "订场记录已保存"];
         if (balanceMessage) savedMessages.push(balanceMessage);
         if (data.removedShortRuleCount) savedMessages.push(`已删除${data.removedShortRuleCount}条提前返场规则`);
         appendTodoCounterMessage(savedMessages, data.todoCounter);
@@ -8564,363 +8415,6 @@
       }
     }
 
-    function openRecordDialog({ session = null } = {}) {
-      if (state.readOnly) {
-        toast("当前为只读模式，不能记录订场");
-        return;
-      }
-      const editing = Number.isInteger(Number(session?.id)) && Number(session?.id) > 0;
-      const source = session || state.currentPaymentRecord;
-      const advanced = editing
-        ? Boolean(session.courtPriceRows?.length || session.shuttlePriceRows?.length || (state.feeMode === "advanced" || Boolean(state.advancedRows?.court?.length)))
-        : (state.feeMode === "advanced" || Boolean(state.advancedRows?.court?.length));
-      const courtFee = editing ? session.courtFee : (source?.courtFee ?? 0);
-      const candidates = inferCourtCounts(courtFee);
-      els.recordTitle.textContent = editing ? "编辑订场记录" : "记录本次订场";
-      els.recordDateInput.value = session?.date || getChainActivityDate();
-      els.recordCourtFeeInput.value = formatCompactNumber(courtFee);
-      els.recordCourtCountInput.value = editing
-        ? String(session.courtCount)
-        : (candidates.length === 1 ? String(candidates[0]) : "");
-      els.recordShuttlePriceInput.value = editing
-        ? formatCompactNumber(session.shuttlePrice)
-        : formatCompactNumber(source?.shuttlePrice ?? 0);
-      els.recordShuttleCountInput.value = editing
-        ? String(session.shuttleCount)
-        : String(source?.shuttleCount ?? 0);
-      els.recordCourtCountHint.textContent = makeCourtCountHint(courtFee, candidates);
-      state.recordRows = {
-        court: advanced
-          ? (editing ? session.courtPriceRows || [] : source?.courtPriceRows || []).map((row) => ({ ...row }))
-          : [],
-        shuttle: advanced
-          ? (editing ? session.shuttlePriceRows || [] : source?.shuttlePriceRows || []).map((row) => ({ ...row }))
-          : [],
-      };
-      applyRecordFeeMode(advanced);
-      state.recordRawPlayers = normalizeSessionPlayers(editing ? session.players : (source?.players || []));
-      renderRecordMembers(state.recordRawPlayers);
-      els.recordModal.dataset.editing = editing ? "1" : "0";
-      els.recordModal.dataset.sessionId = editing ? String(session.id) : "";
-      els.recordModal.dataset.venue = editing ? session.venue : "广羽";
-      els.recordModal.dataset.trainCourt = editing && session.trainCourt === false ? "0" : "1";
-      els.recordModal.dataset.trainShuttle = editing && session.trainShuttle === false ? "0" : "1";
-      els.recordModal.dataset.actualShuttleConfirmed = editing && session.actualShuttleConfirmed === false ? "0" : "1";
-      openModal("recordModal");
-    }
-
-    function renderRecordMembers(rows) {
-      const groups = projectSessionParticipants(rows);
-      if (!groups.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-hint";
-        empty.textContent = "暂无成员明细";
-        els.recordMembersList.replaceChildren(empty);
-        return;
-      }
-      els.recordMembersList.replaceChildren(...groups.map(createRecordMemberRow));
-    }
-
-    function createRecordMemberRow(group) {
-      const div = document.createElement("div");
-      div.className = "record-member-row";
-      div.dataset.ownerKey = group.key;
-      div.dataset.ownerPlayerId = group.ownerPlayerId === null ? "" : String(group.ownerPlayerId);
-      div.dataset.ownerName = group.ownerName || "";
-      div.dataset.ownerPresent = group.ownerPresent ? "1" : "0";
-      div.dataset.isCompanion = "0";
-
-      const name = document.createElement("span");
-      name.className = "record-member-name";
-      name.textContent = group.ownerName || "未知成员";
-      name.title = group.ownerName || "";
-
-      const slotsField = document.createElement("label");
-      slotsField.className = "record-member-field";
-      const slotsLabel = document.createElement("span");
-      slotsLabel.textContent = "人数";
-      const slotsInput = document.createElement("input");
-      slotsInput.className = "record-member-slots";
-      slotsInput.type = "number";
-      slotsInput.min = "0";
-      slotsInput.step = "1";
-      slotsInput.inputMode = "numeric";
-      slotsInput.value = String(Math.max(0, Math.floor(Number(group.participantCount) || 0)));
-      slotsInput.readOnly = true;
-      slotsInput.title = "参与人数请返回接龙助手修改";
-      slotsField.append(slotsLabel, slotsInput);
-
-      const plus = document.createElement("span");
-      plus.className = "record-member-plus";
-      const updatePlus = () => {
-        const slots = Math.max(0, Math.floor(Number(slotsInput.value) || 0));
-        const ownerSlots = group.ownerPresent && slots > 0 ? 1 : 0;
-        plus.textContent = slots > 0 ? `带${Math.max(0, slots - ownerSlots)}人` : "";
-      };
-      slotsInput.addEventListener("input", updatePlus);
-      updatePlus();
-
-      const amountField = document.createElement("label");
-      amountField.className = "record-member-field";
-      const amountLabel = document.createElement("span");
-      amountLabel.textContent = "A钱";
-      const amountInput = document.createElement("input");
-      amountInput.className = "record-member-amount";
-      amountInput.type = "number";
-      amountInput.min = "0";
-      amountInput.step = "any";
-      amountInput.inputMode = "decimal";
-      amountInput.value = formatCompactNumber(Number(group.amount) || 0);
-      amountField.append(amountLabel, amountInput);
-
-      div.append(name, slotsField, plus, amountField);
-      return div;
-    }
-
-    function createUnknownCompanionRow(group, index) {
-      const ownerName = group.ownerName || "随行人员";
-      return {
-        playerId: null,
-        playerName: `${ownerName}+${index}`,
-        slots: 1,
-        plusCount: 0,
-        amount: 0,
-        isFemale: false,
-        gender: "不详",
-        level: "不详",
-        ownerPlayerId: normalizePlayerId(group.ownerPlayerId),
-        ownerName,
-        isCompanion: true,
-      };
-    }
-
-    function expandRecordOwnerGroup(group) {
-      let ownerRow = null;
-      const guestRows = [];
-      let generatedIndex = 1;
-      let unassignedAmount = 0;
-
-      group.rawRows.forEach((row) => {
-        const slots = Math.max(0, Math.floor(Number(row.slots) || 0));
-        if (row.isCompanion) {
-          const count = Math.max(1, slots);
-          for (let index = 0; index < count; index += 1) {
-            const guest = index === 0
-              ? { ...row }
-              : createUnknownCompanionRow(group, generatedIndex++);
-            guest.playerId = index === 0 ? normalizePlayerId(row.playerId) : null;
-            guest.playerName = index === 0 ? row.playerName : guest.playerName;
-            guest.slots = 1;
-            guest.plusCount = 0;
-            guest.amount = index === 0 ? Number(row.amount) || 0 : 0;
-            guest.ownerPlayerId = normalizePlayerId(group.ownerPlayerId);
-            guest.ownerName = group.ownerName;
-            guest.isCompanion = true;
-            guestRows.push(guest);
-          }
-          return;
-        }
-
-        const plusCount = Math.max(0, Math.floor(Number(row.plusCount) || 0));
-        const selfPresent = slots > plusCount;
-        if (selfPresent && !ownerRow) {
-          ownerRow = {
-            ...row,
-            slots: 1,
-            plusCount: 0,
-            ownerPlayerId: normalizePlayerId(group.ownerPlayerId),
-            ownerName: group.ownerName,
-            isCompanion: false,
-          };
-        } else {
-          unassignedAmount += Number(row.amount) || 0;
-          if (selfPresent) guestRows.push(createUnknownCompanionRow(group, generatedIndex++));
-        }
-
-        const implicitGuests = Math.max(plusCount, slots - (selfPresent ? 1 : 0));
-        for (let index = 0; index < implicitGuests; index += 1) {
-          guestRows.push(createUnknownCompanionRow(group, generatedIndex++));
-        }
-      });
-
-      if (unassignedAmount) {
-        const receiver = guestRows[0] || ownerRow;
-        if (receiver) receiver.amount = (Number(receiver.amount) || 0) + unassignedAmount;
-      }
-      return { ownerRow, guestRows };
-    }
-
-    function assignRecordGroupAmount(rows, targetAmount) {
-      if (!rows.length) return;
-      const amount = Math.max(0, Number(targetAmount) || 0);
-      const currentTotal = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-      if (currentTotal <= 0) {
-        rows.forEach((row, index) => { row.amount = index === 0 ? amount : 0; });
-        return;
-      }
-      let assigned = 0;
-      rows.forEach((row, index) => {
-        if (index === rows.length - 1) {
-          row.amount = Math.max(0, amount - assigned);
-          return;
-        }
-        row.amount = Math.round((amount * (Number(row.amount) || 0) / currentTotal) * 1000000) / 1000000;
-        assigned += row.amount;
-      });
-    }
-
-    function buildRecordParticipantsFromEditor() {
-      const edits = new Map([...els.recordMembersList.querySelectorAll(".record-member-row")].map((row) => [
-        row.dataset.ownerKey,
-        {
-          participantCount: Math.max(0, Math.floor(Number(row.querySelector(".record-member-slots")?.value) || 0)),
-          amount: Math.max(0, Number(row.querySelector(".record-member-amount")?.value) || 0),
-        },
-      ]));
-
-      return projectSessionParticipants(state.recordRawPlayers).flatMap((group) => {
-        const edit = edits.get(group.key) || { participantCount: group.participantCount, amount: group.amount };
-        const expanded = expandRecordOwnerGroup(group);
-        const ownerRows = group.ownerPresent && edit.participantCount > 0 && expanded.ownerRow
-          ? [expanded.ownerRow]
-          : [];
-        const desiredGuests = Math.max(0, edit.participantCount - ownerRows.length);
-        const guestRows = expanded.guestRows.slice(0, desiredGuests);
-        while (guestRows.length < desiredGuests) {
-          guestRows.push(createUnknownCompanionRow(group, guestRows.length + 1));
-        }
-        const rows = [...ownerRows, ...guestRows];
-        assignRecordGroupAmount(rows, edit.amount);
-        return rows;
-      });
-    }
-
-    async function saveRecordDialog() {
-      if (state.sessionSaving) return;
-      if (state.readOnly) {
-        toast("当前为只读模式，不能保存订场记录");
-        return;
-      }
-      const date = els.recordDateInput.value;
-      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        toast("请选择日期");
-        return;
-      }
-
-      const players = buildRecordParticipantsFromEditor().map((row) => ({
-        ...row,
-        ownerPlayerId: normalizePlayerId(row.ownerPlayerId),
-        ownerName: String(row.ownerName || ""),
-        isCompanion: Boolean(row.isCompanion),
-      }));
-
-      let courtCount;
-      let courtFee;
-      let shuttlePrice;
-      let shuttleCount;
-      let courtPriceRows = [];
-      let shuttlePriceRows = [];
-      const advanced = !els.recordAdvancedArea.hidden;
-      if (advanced) {
-        courtPriceRows = state.recordRows.court.filter((row) => row.count > 0);
-        shuttlePriceRows = withShuttleTypes(state.recordRows.shuttle.filter((row) => row.count > 0));
-        if (!courtPriceRows.length) {
-          toast("请至少填写一行有效的场地单价和个数");
-          return;
-        }
-        courtCount = CourtPricing.sumCounts(courtPriceRows);
-        courtFee = courtPriceRows.reduce((sum, row) => sum + CourtPricing.rowFee(row), 0);
-        shuttleCount = shuttlePriceRows.reduce((sum, row) => sum + row.count, 0);
-        const shuttleCost = shuttlePriceRows.reduce((sum, row) => sum + row.price * row.count, 0);
-        shuttlePrice = shuttleCount > 0 ? shuttleCost / shuttleCount : 0;
-      } else {
-        courtCount = Number(els.recordCourtCountInput.value);
-        courtFee = Number(els.recordCourtFeeInput.value);
-        shuttlePrice = Number(els.recordShuttlePriceInput.value);
-        shuttleCount = Number(els.recordShuttleCountInput.value);
-        if (!CourtPricing.isValidCount(courtCount)) {
-          toast("订场数量需要大于0，按1小时填写，如0.333、0.666、1、1.333、1.666");
-          return;
-        }
-        if (!Number.isFinite(courtFee) || courtFee < 0 || !Number.isFinite(shuttlePrice) || shuttlePrice < 0) {
-          toast("费用需要填写不小于0的数字");
-          return;
-        }
-        if (!Number.isInteger(shuttleCount) || shuttleCount < 0) {
-          toast("球个数需要填写不小于0的整数");
-          return;
-        }
-        courtPriceRows = deriveCourtRows(courtFee, courtCount);
-        if (shuttleCount > 0) {
-          shuttlePriceRows = [{
-            price: shuttlePrice,
-            count: shuttleCount,
-            type: findShuttleTypeByPrice(shuttlePrice)?.id || "unknown",
-          }];
-        }
-      }
-
-      if (hasUnknownShuttleType(shuttlePriceRows)) {
-        toast("未登记球型号，不能保存订场记录");
-        return;
-      }
-
-      const sessionId = Number(els.recordModal.dataset.sessionId || 0);
-      const editing = els.recordModal.dataset.editing === "1" && Number.isInteger(sessionId) && sessionId > 0;
-      state.sessionSaving = true;
-      els.saveRecordBtn.disabled = true;
-      setSync(editing ? "正在保存订场记录" : "正在记录订场");
-      try {
-      const body = {
-          date,
-          venue: editing ? (els.recordModal.dataset.venue || "文体") : "广羽",
-          courtCount,
-          courtFee,
-          shuttlePrice,
-          shuttleCount,
-          players,
-          // New records use the default choice; edits preserve the saved training flags.
-          trainCourt: editing ? els.recordModal.dataset.trainCourt !== "0" : true,
-          trainShuttle: editing ? els.recordModal.dataset.trainShuttle !== "0" : true,
-          actualShuttleConfirmed: editing ? els.recordModal.dataset.actualShuttleConfirmed !== "0" : true,
-        };
-        if (courtPriceRows.length) body.courtPriceRows = courtPriceRows;
-        if (shuttlePriceRows.length) body.shuttlePriceRows = shuttlePriceRows;
-        const data = await saveSessionRequest(editing ? `/api/sessions/${sessionId}` : "/api/sessions", body);
-        upsertSession(data.session);
-        const balanceMessage = editing ? "" : applyEdcBalanceResponse(data);
-        if (data.estimator) applyShuttleEstimator(data.estimator);
-        finishSessionSaveFollowups(data);
-        applyGroupAttemptResponse(data.groupAttempt);
-        state.sessionSaving = false;
-        setSync("已保存");
-        closeModal("recordModal");
-        renderTable();
-        if (state.pendingSessionEdit) {
-          state.pendingSessionEdit = null;
-          state.returnToCalendar = false;
-          globalThis.sessionPlannerController?.restoreToday();
-          closeModal("paymentModal");
-          closeModal("chainModal");
-          openModal("calendarModal");
-          renderCalendar();
-        } else if (els.calendarModal.classList.contains("open")) {
-          renderCalendar();
-        }
-        const savedMessages = [editing ? "订场记录已更新" : "订场记录已保存"];
-        if (balanceMessage) savedMessages.push(balanceMessage);
-        if (data.removedShortRuleCount) savedMessages.push(`已删除${data.removedShortRuleCount}条提前返场规则`);
-        appendTodoCounterMessage(savedMessages, data.todoCounter);
-        if (data.followupWarnings?.length) savedMessages.push(data.followupWarnings.join("、") + "稍后刷新，请勿重复记录");
-        toast(savedMessages.join("，"));
-      } catch (error) {
-        if (!recoverPreviousSessionSave(error, true)) { setSync(error.code === "SAVE_UNCONFIRMED" ? "保存未确认" : "保存失败"); toast(`${error.code === "SAVE_UNCONFIRMED" ? "订场保存待确认" : "保存订场记录失败"}：${error.message}`, 8000); }
-      } finally {
-        state.sessionSaving = false;
-        els.saveRecordBtn.disabled = false;
-      }
-    }
-
     function upsertSession(session) {
       const normalized = normalizeSessions([session])[0];
       const index = state.sessions.findIndex((item) => item.id === normalized.id);
@@ -8930,6 +8424,11 @@
     }
 
     const CALENDAR_INITIAL_MONTHS_EACH_SIDE = 12;
+    const CALENDAR_DISPLAY_UNITS = {
+      hours: { label: "小时", next: "courts" },
+      courts: { label: "场地数", next: "people" },
+      people: { label: "人数", next: "hours" },
+    };
     const CALENDAR_RANGE_CHUNK = 6;
 
     function calendarMonthIndex(year, month) {
@@ -9004,8 +8503,9 @@
         expanded: false,
         summaryCollapsed: false,
         showLedger: false,
-        showCourtCount: Boolean(state.calendar.showCourtCount),
-        highlightedMember: null,
+        unit: state.calendar.unit,
+        showAverageGrade: state.calendar.showAverageGrade,
+        highlightedMembers: new Map(),
         highlightPointerStartedOnControl: false,
       };
       updateCalendarLayoutControls();
@@ -9045,40 +8545,82 @@
     }
 
     function clearCalendarMemberHighlightOnBlank(event) {
-      if (!state.calendar.highlightedMember || state.calendar.highlightPointerStartedOnControl
+      if (!state.calendar.highlightedMembers.size || state.calendar.highlightPointerStartedOnControl
         || calendarHighlightTargetIsControl(event.target)) return;
-      state.calendar.highlightedMember = null;
-      refreshCalendarMemberHighlights();
+      state.calendar.highlightedMembers.clear();
+      refreshCalendarHighlights();
     }
 
-    function getCalendarMemberAttendanceDates(memberKey) {
-      const dates = new Set();
-      if (!memberKey) return dates;
-      for (const session of state.sessions) {
-        if (projectSessionParticipants(session.players).some((group) => group.key === memberKey && group.ownerPresent)) {
-          dates.add(session.date);
+    function collectCalendarHighlights(sessions, highlightedMembers, showAverageGrade) {
+      const dates = new Map();
+      if (!highlightedMembers.size && !showAverageGrade) return dates;
+      for (const session of sessions) {
+        const day = dates.get(session.date) || { attendees: new Set(), levelSum: 0, knownLevels: 0 };
+        dates.set(session.date, day);
+        if (highlightedMembers.size) {
+          for (const group of projectSessionParticipants(session.players)) {
+            if (group.ownerPresent && highlightedMembers.has(group.key)) day.attendees.add(group.key);
+          }
+        }
+        if (showAverageGrade) {
+          for (const row of session.players || []) {
+            const level = levelRank(row.level);
+            // 旧的合并记录只保存了一人的等级，其他随行名额单独计入人数。
+            if (level > 0 && row.slots > (row.isCompanion ? 0 : row.plusCount || 0)) {
+              day.levelSum += level;
+              day.knownLevels += 1;
+            }
+          }
         }
       }
       return dates;
     }
 
-    function refreshCalendarMemberHighlights() {
-      const member = state.calendar.highlightedMember;
-      const dates = getCalendarMemberAttendanceDates(member?.key);
+    function refreshCalendarHighlights() {
+      const { highlightedMembers, showAverageGrade } = state.calendar;
+      const dates = collectCalendarHighlights(state.sessions, highlightedMembers, showAverageGrade);
+      const averages = [...dates.values()].filter(day => day.knownLevels).map(day => day.levelSum / day.knownLevels);
+      const lowest = Math.min(...averages);
+      const highest = Math.max(...averages);
+
       els.calendarGrid.querySelectorAll(".calendar-day[data-date]").forEach((button) => {
-        const attended = dates.has(button.dataset.date);
-        button.classList.toggle("member-highlighted", attended);
-        button.title = attended ? `${member.name}本人参加` : "";
+        const day = dates.get(button.dataset.date);
+        const attended = day?.attendees.size || 0;
+        const details = [];
+        button.classList.toggle("member-highlighted", attended > 0);
+        if (attended) {
+          const names = [...day.attendees].map(key => highlightedMembers.get(key));
+          button.dataset.memberCount = `${attended}人`;
+          button.style.setProperty("--calendar-attendance-depth", `${9 + 21 * attended / highlightedMembers.size}%`);
+          details.push(`已选成员到场 ${attended}/${highlightedMembers.size} 人（${names.join("、")}）`);
+        } else {
+          delete button.dataset.memberCount;
+          button.style.removeProperty("--calendar-attendance-depth");
+        }
+        if (day?.knownLevels) {
+          const average = day.levelSum / day.knownLevels;
+          const depth = highest > lowest ? (average - lowest) / (highest - lowest) : 0.5;
+          const label = `${formatCompactNumber(average)}级`;
+          button.dataset.averageGrade = label;
+          button.style.setProperty("--calendar-grade-depth", `${12 + 25 * depth}%`);
+          details.push(`平均等级 ${label}（${day.knownLevels} 人次有等级）`);
+        } else {
+          delete button.dataset.averageGrade;
+          button.style.removeProperty("--calendar-grade-depth");
+        }
+        button.title = details.join("\n");
+        button.setAttribute("aria-label", [button.dataset.summaryLabel, ...details].join("，"));
       });
       els.calendarDayRecords.querySelectorAll(".calendar-member-name[data-member-key]").forEach((button) => {
-        button.setAttribute("aria-pressed", String(button.dataset.memberKey === member?.key));
+        button.setAttribute("aria-pressed", String(highlightedMembers.has(button.dataset.memberKey)));
       });
     }
 
     function toggleCalendarMemberHighlight(member) {
-      state.calendar.highlightedMember = state.calendar.highlightedMember?.key === member.key
-        ? null : { key: member.key, name: member.name };
-      refreshCalendarMemberHighlights();
+      const { highlightedMembers } = state.calendar;
+      if (highlightedMembers.has(member.key)) highlightedMembers.delete(member.key);
+      else highlightedMembers.set(member.key, member.name);
+      refreshCalendarHighlights();
     }
 
     function createCalendarMemberLabel(member) {
@@ -9094,8 +8636,8 @@
       button.className = "calendar-member-name";
       button.dataset.memberKey = memberKey;
       button.textContent = member.name;
-      button.title = `点击高亮${member.name}本人参加的日期；再次点击或点击空白区域取消`;
-      button.setAttribute("aria-pressed", String(state.calendar.highlightedMember?.key === memberKey));
+      button.title = `点击选择或取消${member.name}，可多选，点击空白处清空`;
+      button.setAttribute("aria-pressed", String(state.calendar.highlightedMembers.has(memberKey)));
       button.setAttribute("aria-controls", "calendarGrid");
       button.addEventListener("click", () => toggleCalendarMemberHighlight({ key: memberKey, name: member.name }));
       span.append(button, document.createTextNode(`（${formatMoney(member.amount)}元）`));
@@ -9104,6 +8646,11 @@
 
     function getSessionsOnDate(dateString) {
       return state.sessions.filter((session) => session.date === dateString);
+    }
+
+    function getCalendarParticipantCount(sessions) {
+      // 旧记录的 slots 包含本人和随行名额，新记录每名参加者各占一行。
+      return sessions.reduce((total, session) => total + (session.players || []).reduce((count, row) => count + row.slots, 0), 0);
     }
 
     function getSessionsForSelection() {
@@ -9205,8 +8752,16 @@
       const daySessions = getSessionsOnDate(dateString);
       const courtRows = daySessions.map((session) => ({ count: session.courtCount }));
       const hours = CourtPricing.totalHours(courtRows);
-      const quantity = state.calendar.showCourtCount ? Math.ceil(hours / 3) : hours;
-      const quantityUnit = state.calendar.showCourtCount ? "个场" : "小时";
+      const { unit: displayUnit } = state.calendar;
+      let quantity = hours;
+      let quantityUnit = "小时";
+      if (displayUnit === "courts") {
+        quantity = Math.ceil(hours / 3);
+        quantityUnit = "个场";
+      } else if (displayUnit === "people") {
+        quantity = getCalendarParticipantCount(daySessions);
+        quantityUnit = "人";
+      }
       const button = document.createElement("button");
       button.type = "button";
       button.className = "calendar-day";
@@ -9216,7 +8771,8 @@
       button.classList.toggle("selected", state.calendar.selectedDates.includes(dateString));
       button.classList.toggle("has-bookings", daySessions.length > 0);
       button.classList.toggle("has-multiple-sessions", daySessions.length > 1);
-      button.setAttribute("aria-label", `${dateString}${daySessions.length ? `，${daySessions.length}场球局，${quantity}${quantityUnit}，${[...new Set(daySessions.map((session) => session.venue))].join("、")}` : ""}`);
+      button.dataset.summaryLabel = `${dateString}${daySessions.length ? `，${daySessions.length}场球局，${quantity}${quantityUnit}，${[...new Set(daySessions.map((session) => session.venue))].join("、")}` : ""}`;
+      button.setAttribute("aria-label", button.dataset.summaryLabel);
       const number = document.createElement("span");
       number.className = "calendar-day-number";
       number.textContent = String(date.getDate());
@@ -9232,7 +8788,7 @@
         meta.className = "calendar-day-meta";
         const badge = document.createElement("span");
         badge.className = "calendar-day-badge";
-        if (state.calendar.showCourtCount) badge.title = `实际${hours}小时，日期格场数向上取整显示`;
+        if (displayUnit === "courts") badge.title = `实际${hours}小时，日期格场数向上取整显示`;
         const count = document.createElement("span");
         count.className = "calendar-day-count";
         count.textContent = String(quantity);
@@ -9409,23 +8965,33 @@
     }
 
     function updateCalendarUnitControls() {
-      const showCourtCount = Boolean(state.calendar.showCourtCount);
-      els.calendarUnitToggle.setAttribute("aria-pressed", String(showCourtCount));
-      els.calendarUnitToggle.setAttribute("aria-label", showCourtCount ? "切换为小时" : "切换为场数（3小时=1个场）");
-      els.calendarUnitToggle.title = showCourtCount ? "当前显示场数，点击切换为小时" : "当前显示小时，点击切换为场数（3小时=1个场）";
-      els.calendarGrid.classList.toggle("show-court-count", showCourtCount);
+      const unit = state.calendar.unit;
+      const { label, next } = CALENDAR_DISPLAY_UNITS[unit];
+      const action = `当前显示${label}，点击切换为${CALENDAR_DISPLAY_UNITS[next].label}`;
+      els.calendarUnitToggle.setAttribute("aria-label", action);
+      els.calendarUnitToggle.title = action;
+      els.calendarGrid.classList.toggle("show-court-count", unit === "courts");
     }
 
     function toggleCalendarUnit() {
-      state.calendar.showCourtCount = !state.calendar.showCourtCount;
+      state.calendar.unit = CALENDAR_DISPLAY_UNITS[state.calendar.unit].next;
       renderCalendar();
     }
 
+    function toggleCalendarAverageGrade() {
+      state.calendar.showAverageGrade = !state.calendar.showAverageGrade;
+      renderCalendarAtScrollAnchor();
+    }
+
     function toggleCalendarLedger() {
+      state.calendar.showLedger = !state.calendar.showLedger;
+      renderCalendarAtScrollAnchor();
+    }
+
+    function renderCalendarAtScrollAnchor() {
       const viewportTop = els.calendarScroll.getBoundingClientRect().top;
       const anchor = [...els.calendarGrid.children].find((day) => day.getBoundingClientRect().bottom > viewportTop);
       const anchorTop = anchor?.getBoundingClientRect().top;
-      state.calendar.showLedger = !state.calendar.showLedger;
       renderCalendar();
       const nextAnchor = anchor && els.calendarGrid.querySelector(`[data-date="${anchor.dataset.date}"]`);
       if (nextAnchor) els.calendarScroll.scrollTop += nextAnchor.getBoundingClientRect().top - anchorTop;
@@ -9456,6 +9022,11 @@
     function renderCalendar({ resetRange = false, preserveScroll = true } = {}) {
       updateCalendarLedgerControls();
       updateCalendarUnitControls();
+      const showAverageGrade = state.calendar.showAverageGrade;
+      els.calendarGradeToggle.setAttribute("aria-pressed", String(showAverageGrade));
+      els.calendarGradeToggle.setAttribute("aria-label", showAverageGrade ? "隐藏平均等级" : "显示平均等级");
+      els.calendarGradeToggle.title = showAverageGrade ? "关闭平均等级着色" : "按当天平均等级着色";
+      els.calendarGrid.classList.toggle("show-average-grade", showAverageGrade);
       const activeIndex = calendarMonthIndex(state.calendar.year, state.calendar.month);
       const previousScrollTop = els.calendarScroll.scrollTop;
       if (resetRange || state.calendar.rangeStart === null || state.calendar.rangeEnd === null) {
@@ -9469,7 +9040,7 @@
       resizeCalendarToActiveMonth();
       renderCalendarSelection();
       renderCalendarDayPanel();
-      refreshCalendarMemberHighlights();
+      refreshCalendarHighlights();
     }
 
     function ensureCalendarMonthRendered(year, month) {
@@ -9578,9 +9149,8 @@
       const sessions = getSessionsForSelection();
       const totalCourts = CourtPricing.sumCounts(sessions.map((session) => ({ count: session.courtCount })));
       const monthLabel = formatCalendarSummaryMonth(state.calendar.year, state.calendar.month);
-      els.calendarSelectionText.textContent = selection.length
-        ? `选中 ${selection.length} 天：${sessions.length} 场球局 · ${totalCourts} 个场地`
-        : `${monthLabel}：${sessions.length} 场球局 · ${totalCourts} 个场地`;
+      const scope = selection.length ? `选中 ${selection.length} 天` : monthLabel;
+      els.calendarSelectionText.textContent = `${scope}：${sessions.length} 场球局 · ${totalCourts} 个场地 · ${getCalendarParticipantCount(sessions)} 人次`;
     }
 
     function renderCalendarDayPanel() {
@@ -10590,17 +10160,6 @@
       renderFeeAdvancedRows("shuttle");
     }
 
-    function renderRecordAdvancedRows() {
-      renderPriceRows(els.recordCourtPriceRows, state.recordRows.court, null, "court");
-      renderPriceRows(els.recordShuttlePriceRows, state.recordRows.shuttle, null, "shuttle");
-    }
-
-    function applyRecordFeeMode(advanced) {
-      els.recordBasicFeeFields.forEach((field) => { field.hidden = advanced; });
-      els.recordAdvancedArea.hidden = !advanced;
-      if (advanced) renderRecordAdvancedRows();
-    }
-
     function getAdvancedTotals() {
       const courtRows = state.advancedRows.court.filter((row) => row.count > 0);
       const shuttleRows = state.advancedRows.shuttle.filter((row) => row.count > 0);
@@ -10755,7 +10314,6 @@
         partners: () => getMemberStatistics().bestPartners?.pairs || [],
       });
       els.courtArrangementBtn.addEventListener("click", () => globalThis.courtArrangementController.open());
-      document.getElementById("shakeCourtGroupsBtn").addEventListener("click", () => globalThis.courtArrangementController.open("settings"));
     }
 
     function initSessionPlanner() {
@@ -12666,11 +12224,8 @@
           toast("费用和球数需要填写数字");
           return;
         }
-        const candidates = inferCourtCounts(courtFee);
-        if (candidates.length === 1) {
-          courtCount = candidates[0];
-          courtRows = deriveCourtRows(courtFee, courtCount);
-        }
+        courtCount = CourtPricing.fromHours(Number(els.courtHoursInput.value));
+        if (courtCount > 0) courtRows = deriveCourtRows(courtFee, courtCount);
         if (shuttleCount > 0) {
           shuttleRows = withShuttleTypes([{ price: shuttlePrice, count: shuttleCount, type: getCurrentShuttleTypeForPrice(shuttlePrice)?.id || "unknown" }]);
         }
@@ -12739,6 +12294,7 @@
         shuttlePriceRows: shuttleRows,
         players: buildSessionParticipants(state.chainEntries, result),
       };
+      els.paymentRecordBtn.textContent = state.pendingSessionEdit?.id ? "保存修改" : "✚ 记录本次";
       openModal("paymentModal");
     }
 
@@ -15378,7 +14934,7 @@
     }
 
     function closeModal(id) {
-      if (state.sessionSaving && ["paymentModal", "recordModal"].includes(id)) return;
+      if (state.sessionSaving && id === "paymentModal") return;
       if (id === "rosterReviewModal" && state.rosterReviewSaving) return;
       if (id === "rosterReviewModal") state.rosterReview = null;
       if (id === "memberCreateModal" && state.creatingPlayer) return;

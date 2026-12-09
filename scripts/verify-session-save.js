@@ -107,13 +107,14 @@ async function timeoutCase(external=false,bodyStage=false) {
   const pending=api("/api/test",external?{signal:ext.signal}:{});await Promise.resolve();timer();await assert.rejects(pending,cause=>cause.code==="REQUEST_TIMEOUT"&&cause.message==="请求超时，请稍后重试");assert.equal(cleared,true);
 }
 await timeoutCase();await timeoutCase(true);await timeoutCase(false,true);
-const recoveredCalls=[], recoveredState={}, recoveredEls={recordModal:{dataset:{}},recordTitle:{textContent:""}};
+const recoveredCalls=[], recoveredState={}, recoveredEls={paymentRecordBtn:{textContent:""}};
 const recover=new Function("state","els","upsertSession","applyEdcBalanceResponse","applyGroupAttemptResponse","finishSessionSaveFollowups","setSync","toast",source(html,"recoverPreviousSessionSave","    ")+"\nreturn recoverPreviousSessionSave;")
   (recoveredState,recoveredEls,session=>recoveredCalls.push(["session",session.id]),data=>recoveredCalls.push(["balance",data.edcBalance]),()=>{},()=>{},()=>{},()=>{});
 const recoveredError={code:"PREVIOUS_SESSION_SAVED",message:"confirmed",data:{session:{id:99,date:"2026-11-02",venue:"EDC",trainCourt:false,trainShuttle:false,actualShuttleConfirmed:false},edcBalance:780}};
-assert.equal(recover(recoveredError,true),true);assert.equal(recoveredEls.recordModal.dataset.sessionId,"99");assert.equal(recoveredEls.recordModal.dataset.editing,"1");assert.deepEqual(recoveredCalls.slice(0,2),[["session",99],["balance",780]]);
-assert.equal(recover(recoveredError,false),true);assert.equal(recoveredState.pendingSessionEdit.id,99,"Modified direct-save flow must edit the recovered record, not issue another POST");
-assert.equal(recoveredState.pendingSessionEdit.actualShuttleConfirmed,false);assert.equal(recoveredEls.recordModal.dataset.actualShuttleConfirmed,"0");assert.equal(recoveredEls.recordModal.dataset.trainCourt,"0");
+assert.equal(recover(recoveredError),true);
+assert.deepEqual(recoveredCalls,[["session",99],["balance",780]]);
+assert.deepEqual(recoveredState.pendingSessionEdit,recoveredError.data.session,"Modified direct-save flow must edit the recovered record and retain its saved settings");
+assert.equal(recoveredEls.paymentRecordBtn.textContent,"保存修改");
 
 assert.match(html,/saveSessionRequest\(editing \?/);assert.match(html,/state\.sessionSaving = true/);assert.match(worker,/async fetch\(request, env, context\)/);
 sqlite.close();

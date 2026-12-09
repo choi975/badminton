@@ -385,8 +385,7 @@ await check("browser estimator mirrors the positive-rate and dynamic-risk formul
 
 await check("default record training and edit round-trips preserve training labels", () => {
   assert.doesNotMatch(html, /trainingAnomalyModal|openTrainingDecision|finishAnomalyTraining/);
-  assert.match(html, /trainCourt: true,/);
-  assert.match(html, /trainCourt: editing \? els\.recordModal\.dataset\.trainCourt !== "0" : true/);
+  assert.match(html, /trainCourt: pending\?\.trainCourt !== false/);
   assert.match(html, /preserveSnapshot: true/);
   assert.match(html, /preservedPlayerId/);
   assert.match(html, /preservedProfileSnapshotReliable/);
@@ -412,8 +411,8 @@ await check("actual shuttle confirmation is persisted separately from training i
   assert.match(confirmationMigration, /SET actual_shuttle_confirmed = 1/);
   assert.match(workerSource, /actual_shuttle_confirmed/);
   assert.match(html, /actualShuttleConfirmed/);
-  assert.match(html, /trainShuttle: editing \? els\.recordModal\.dataset\.trainShuttle !== "0" : true/);
-  assert.match(html, /actualShuttleConfirmed: editing \? els\.recordModal\.dataset\.actualShuttleConfirmed !== "0" : true/);
+  assert.match(html, /trainShuttle: pending\?\.trainShuttle !== false/);
+  assert.match(html, /actualShuttleConfirmed: pending\?\.actualShuttleConfirmed !== false/);
   assert.ok(sessions.every((session) => typeof session.actualShuttleConfirmed === "boolean"));
 });
 

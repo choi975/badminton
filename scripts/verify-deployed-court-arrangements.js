@@ -45,7 +45,7 @@ assert.equal(core.reconcile(checked, sample, {}).bundlePositions["flow-cd"].x, 4
 const page = await fetch(new URL("?verify=" + deployment, origin), { cache: "no-store", signal: AbortSignal.timeout(30000) });
 assert.equal(page.status, 200); const html = await page.text();
 assert.match(html, /id="courtArrangementBtn"[^>]*aria-label="场地安排"/);
-assert.match(html, /id="courtArrangementModal"/); assert.match(html, /id="shakeCourtGroupsBtn"/);
+assert.match(html, /id="courtArrangementModal"/); assert.doesNotMatch(html, /id="shakeCourtGroupsBtn"/);
 assert.doesNotMatch(html, /id="(?:caMeta|caBoardTab|caSettingsTab|caFit|caLineMode)"|<option value="vertical">/);
 assert.match(html, /id="caZoom"/);
 assert.match(html, /id="caSettingsToggle"[^>]*aria-label="偏好与小团体"/);

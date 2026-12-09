@@ -143,7 +143,7 @@ const cards = loadPaymentFunctions([
     createTextNode: (text) => { const node = element(); node.textContent = text; return node; },
   },
   projectSessionParticipants: (rows) => rows.map((row) => ({ key: row.playerId, ownerName: row.playerName, amount: row.amount })),
-  state: { calendar: { highlightedMember: null } },
+  state: { calendar: { highlightedMembers: new Map() } },
   collator: new Intl.Collator("zh-CN"),
   openCalendarDetailModal: (...args) => detailCalls.push(args),
 });

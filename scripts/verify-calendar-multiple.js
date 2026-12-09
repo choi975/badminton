@@ -26,8 +26,7 @@ const state = { readOnly: false, sessions: [], feeMode: "basic", estimator: { sh
 } };
 const els = Object.fromEntries([
   "calendarDayTitle", "calendarAddSessionBtn", "calendarDayRecords", "calendarLedgerTotal", "calendarSelectionText",
-  "recordAdvancedArea", "recordTitle", "recordDateInput", "recordCourtFeeInput", "recordCourtCountInput", "recordShuttlePriceInput",
-  "recordShuttleCountInput", "recordCourtCountHint", "recordModal", "saveRecordBtn", "calendarModal", "chainModal",
+  "paymentRecordBtn", "calendarModal", "chainModal",
   "chainInput", "feeAdvancedArea", "feeBasicGrid", "feeAdvancedBtn", "courtFeeInput", "shuttlePriceInput", "shuttleCountInput",
   "courtHoursInput", "courtHoursDecreaseBtn", "feeHoursError",
 ].map((key) => [key, node()]));
@@ -40,7 +39,7 @@ state.sessions = [first, second];
 const names = ["getSessionsOnDate", "getSessionsForSelection", "createCalendarDayButton", "renderCalendarDayPanel",
   "renderCalendarSelection", "createCalendarRecordCard", "setCalendarRecordMetaText", "getLocalDateString", "calendarMonthKey", "formatCalendarDate",
   "formatCalendarSummaryMonth", "parseLocalDate", "getShuttleDefaultPrice", "openChainForNewDate", "maybeCancelChainEditFlow",
-  "openRecordDialog", "openRecordDialogForChainEdit", "inferCourtCounts", "makeCourtCountHint", "formatCompactNumber", "formatMoney",
+  "getCalendarParticipantCount", "formatCompactNumber", "formatMoney",
   "upsertSession"];
 const ui = loadPaymentFunctions(names, {
   state, els, document: {
@@ -55,8 +54,6 @@ const ui = loadPaymentFunctions(names, {
   resetPaymentRule: noop, updateShakePeopleButtonVisibility: noop, processChain: noop,
   openModal: (name) => opened.push(name), closeModal: noop, renderCalendar: noop,
   getCourtUnitPriceForDate: () => 70, toast: (text) => messages.push(text),
-  applyRecordFeeMode: (advanced) => { els.recordAdvancedArea.hidden = !advanced; },
-  normalizeSessionPlayers: (rows) => structuredClone(rows), renderRecordMembers: noop,
   normalizeSessions: (sessions) => structuredClone(sessions),
 });
 const descendants = (el) => [el, ...el.children.flatMap(descendants)];
@@ -138,19 +135,11 @@ els.calendarAddSessionBtn.onclick();
 assert.deepEqual(state.pendingSessionEdit, { id: null, date: "2026-10-09" });
 assert.equal(state.currentPaymentRecord, null);
 assert.equal(els.chainInput.value, "", "A new session starts with its own roster");
-state.currentPaymentRecord = { ...first, players: [] };
-ui.openRecordDialogForChainEdit();
-assert.equal(els.recordTitle.textContent, "记录本次订场");
-assert.equal(els.recordDateInput.value, "2026-10-09", "New-session dialog preserves the selected date, not today");
-assert.equal(els.recordModal.dataset.editing, "0");
-assert.equal(els.recordModal.dataset.sessionId, "");
 ui.maybeCancelChainEditFlow();
 assert.equal(state.pendingSessionEdit, null);
 assert.equal(state.sessions.length, 1, "Cancel must not change saved sessions");
-ui.openRecordDialog({ session: first });
-assert.equal(els.recordTitle.textContent, "编辑订场记录");
-assert.equal(els.recordModal.dataset.sessionId, "10");
-assert.equal(els.recordModal.dataset.editing, "1");
+assert.doesNotMatch(paymentHtml, /id="recordModal"/);
+assert.match(paymentHtml, /paymentRecordBtn\.addEventListener\("click", savePaymentRecordDirect\)/);
 
 // Exercise the real worker INSERT/UPDATE SQL against the real migrations.
 const db = new DatabaseSync(":memory:");
@@ -200,12 +189,11 @@ await backend.updateSession(adapter, saved2.id, { ...input, courtFee: 210 });
 assert.deepEqual(getStored(adapter, saved1.id), original, "Editing the second session preserves the first");
 assert.equal(getStored(adapter, saved2.id).courtFee, 210);
 
-// Submit the production dialog through POST then PATCH, using the actual SQL above.
+// Exercise the single-click save through POST, then PATCH the same historical record.
 const requests = [];
 const dependencies = { ...ui, state, els, CourtPricing: globalThis.BadmintonCourtPricing,
-  buildRecordParticipantsFromEditor: () => [participant], normalizePlayerId: (id) => id,
-  deriveCourtRows: (fee, count) => [{ price: fee / count, count }], hasUnknownShuttleType: () => false,
-  findShuttleTypeByPrice: () => state.estimator.shuttleTypes[0],
+  hasUnknownShuttleType: () => false,
+  getChainActivityDate: () => state.pendingSessionEdit?.date || "2026-10-09",
   setSync: noop, closeModal: noop, openModal: (name) => opened.push(name), renderTable: noop, renderCalendar: noop,
   applyEdcBalanceResponse: () => "", applyGroupAttemptResponse: noop, appendTodoCounterMessage: noop,
   toast: (text) => messages.push(text), window: { confirm: (text) => { messages.push(text); return true; } },
@@ -226,25 +214,30 @@ const dependencies = { ...ui, state, els, CourtPricing: globalThis.BadmintonCour
 dependencies.saveSessionRequest = (path, body) => dependencies.api(path, { method: path === "/api/sessions" ? "POST" : "PATCH", timeout: 60000, body: JSON.stringify(body) });
 dependencies.finishSessionSaveFollowups = noop;
 dependencies.recoverPreviousSessionSave = () => false;
-const saves = new Function(...Object.keys(dependencies), ["saveRecordDialog", "deleteSessionRecord"]
-  .map((name) => extract(paymentHtml, name, "    ")).join("\n") + "\nreturn { saveRecordDialog, deleteSessionRecord };")(...Object.values(dependencies));
+const saves = new Function(...Object.keys(dependencies), ["savePaymentRecordDirect", "deleteSessionRecord"]
+  .map((name) => extract(paymentHtml, name, "    ")).join("\n") + "\nreturn { savePaymentRecordDirect, deleteSessionRecord };")(...Object.values(dependencies));
 state.sessions = [saved1, getStored(adapter, saved2.id)];
 state.currentPaymentRecord = { ...input, shuttlePrice: 11.3, shuttleCount: 34 };
 state.pendingSessionEdit = { id: null, date: first.date };
-ui.openRecordDialogForChainEdit();
-await saves.saveRecordDialog();
+await saves.savePaymentRecordDirect();
 assert.deepEqual(requests.at(-1), ["/api/sessions", "POST"]);
 assert.equal(state.sessions.length, 3, "Submitting a new same-date session appends rather than overwrites");
 assert.equal(state.pendingSessionEdit, null);
 assert.ok(opened.includes("calendarModal"));
 const third = state.sessions.at(-1);
+assert.equal(third.date, first.date, "The new record uses the date selected in the calendar");
 assert.equal(third.shuttleCount, 34);
-for (const flag of ["trainCourt", "trainShuttle", "actualShuttleConfirmed"]) assert.equal(third[flag], true, "New dialog saves use the default training and confirmation flags");
+assert.equal(third.players[0].amount, 70, "The recorded amount comes from the payment result");
+for (const flag of ["trainCourt", "trainShuttle", "actualShuttleConfirmed"]) assert.equal(third[flag], true, "New records use the default training and confirmation flags");
 assert.equal(opened.includes("trainingAnomalyModal"), false, "Anomalous usage must save without a second dialog");
-ui.openRecordDialog({ session: { ...third, trainCourt: false, trainShuttle: false, actualShuttleConfirmed: false } });
-els.recordCourtFeeInput.value = "210";
-await saves.saveRecordDialog();
+state.pendingSessionEdit = { id: third.id, date: third.date, venue: "文体", trainCourt: false, trainShuttle: false, actualShuttleConfirmed: false };
+state.currentPaymentRecord = { ...input, courtCount: 3, courtFee: 210 };
+await saves.savePaymentRecordDirect();
 assert.deepEqual(requests.at(-1), [`/api/sessions/${third.id}`, "PATCH"]);
+assert.equal(getStored(adapter, third.id).courtFee, 210);
+assert.equal(getStored(adapter, third.id).venue, "文体");
+assert.equal(state.currentPaymentRecord, null);
+assert.equal(state.pendingSessionEdit, null);
 for (const flag of ["trainCourt", "trainShuttle", "actualShuttleConfirmed"]) assert.equal(getStored(adapter, third.id)[flag], false, "Editing must preserve historical opt-out and unconfirmed flags");
 assert.equal(state.sessions.length, 3);
 assert.deepEqual(getStored(adapter, saved1.id), original);
@@ -255,7 +248,7 @@ assert.deepEqual(getStored(adapter, saved1.id), original);
 assert.match(messages.at(-2), /第3场.*其他球局不会受影响/);
 state.readOnly = true;
 const requestCount = requests.length;
-await saves.saveRecordDialog();
+await saves.savePaymentRecordDirect();
 await saves.deleteSessionRecord(saved1);
 assert.equal(requests.length, requestCount);
 db.close();

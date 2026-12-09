@@ -28,7 +28,7 @@ const names = [
   "getPlayerById", "paymentDisplayName", "firstName", "splitAliases", "formatMoney",
   "getSessionsForSelection", "getSessionsOnDate", "getLocalDateString", "calendarMonthKey",
   "createCalendarDayButton", "updateCalendarLedgerControls", "renderCalendarDayPanel",
-  "formatCalendarDate", "formatCalendarSummaryMonth", "parseLocalDate", "toggleCalendarLedger",
+  "formatCalendarDate", "formatCalendarSummaryMonth", "parseLocalDate", "toggleCalendarLedger", "renderCalendarAtScrollAnchor",
 ];
 let renders = 0;
 const api = loadPaymentFunctions(names, {

@@ -33,38 +33,42 @@ function source(name) {
   assert.ok(start >= 0, name);
   return html.slice(start, html.indexOf("\n    }", start) + 6);
 }
-const state = { chainActivityDate: "2026-11-09", currentPaymentRecord: { courtFee: 70, shuttlePrice: 10, shuttleCount: 0, players: [] } };
+const state = { chainActivityDate: "2026-11-09", currentPaymentRecord: { courtCount: 1, courtFee: 70, shuttlePrice: 10, shuttleCount: 0, players: [] } };
 const submitted = [];
 const noop = () => {};
 const context = vm.createContext({ state, getBeijingDateString: () => "2026-11-11", els: { paymentRecordBtn: {} },
   setSync: noop, saveSessionRequest: async (path, body) => { submitted.push({ path, body }); return { session: { id: 1 } }; },
   upsertSession: noop, applyEdcBalanceResponse: () => "", finishSessionSaveFollowups: noop, applyGroupAttemptResponse: noop,
   closeModal: noop, renderTable: noop, appendTodoCounterMessage: noop, toast: noop,
+  hasUnknownShuttleType: () => false,
 });
 vm.runInContext(source("getChainActivityDate") + "\n" + source("savePaymentRecordDirect"), context);
 assert.equal(context.getChainActivityDate(), "2026-11-09");
-await context.savePaymentRecordDirect(1);
+await context.savePaymentRecordDirect();
 assert.equal(submitted[0].body.date, "2026-11-09", "The direct-save path must use the selected activity date, not today's date");
 assert.equal(submitted[0].path, "/api/sessions");
 assert.doesNotMatch(html, /trainingAnomalyModal|openTrainingDecision|finishAnomalyTraining/, "The retired training dialog must not remain in the UI or save flow");
 for (const shuttlePriceRows of [[], [{ type: "rsl3", price: 11.3, count: 34 }], [{ type: "rsl3", price: 11.3, count: 17 }, { type: "as05", price: 13.5, count: 17 }]]) {
-  state.currentPaymentRecord = { courtFee: 210, shuttlePrice: 11.3, shuttleCount: shuttlePriceRows.reduce((sum, row) => sum + row.count, 0), players: [], shuttlePriceRows };
+  const shuttleCount = shuttlePriceRows.reduce((sum, row) => sum + row.count, 0);
+  state.currentPaymentRecord = { courtCount: 3, courtFee: 210, shuttlePrice: 11.3, shuttleCount, players: [], shuttlePriceRows };
   const before = submitted.length;
-  await context.savePaymentRecordDirect(3);
+  await context.savePaymentRecordDirect();
   assert.equal(submitted.length, before + 1, "Zero, anomalous and mixed usage each save once without a confirmation step");
   const { body } = submitted.at(-1);
   assert.equal(body.trainCourt, true);
   assert.equal(body.trainShuttle, true);
   assert.equal(body.actualShuttleConfirmed, true, "New records accept the primary actual-usage confirmation by default");
-  assert.equal(body.shuttleCount, state.currentPaymentRecord.shuttleCount, "Defaults must not alter the submitted actual usage");
+  assert.equal(body.shuttleCount, shuttleCount, "Defaults must not alter the submitted actual usage");
+  assert.equal(state.currentPaymentRecord, null, "A completed save consumes the current payment result");
 }
 const savedCount = submitted.length;
-state.readOnly = true; await context.savePaymentRecordDirect(3); state.readOnly = false;
-state.sessionSaving = true; await context.savePaymentRecordDirect(3); state.sessionSaving = false;
+state.currentPaymentRecord = { courtCount: 3, courtFee: 210, players: [] };
+state.readOnly = true; await context.savePaymentRecordDirect(); state.readOnly = false;
+state.sessionSaving = true; await context.savePaymentRecordDirect(); state.sessionSaving = false;
 assert.equal(submitted.length, savedCount, "Read-only and duplicate-submit protections remain in place");
 state.pendingSessionEdit = { id: 2, date: "2025-11-09" };
 assert.equal(context.getChainActivityDate(), "2025-11-09", "An existing record's selected date remains authoritative");
-assert.match(html, /recordDateInput\.value = session\?\.date \|\| getChainActivityDate\(\)/);
+assert.doesNotMatch(html, /recordDateInput/);
 assert.match(html, /const reportDate = getChainActivityDate\(\)/);
 assert.match(html, /id="chainActivityDateInput" type="date"/);
 assert.match(html, /getChainActivityDate\(\) !== getBeijingDateString\(\) \|\| isChainActivityDatePending\(\)/);

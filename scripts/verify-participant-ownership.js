@@ -300,14 +300,12 @@ assert.ok(/projectSessionParticipants\s*\(/.test(aggregateCalendarSection), "月
 assert.ok(/projectSessionParticipants\s*\(/.test(recordCalendarSection), "单场日历应按归属人投影后展示");
 assert.ok(!/带(?:\$\{[^}]+\}|\d+)人/.test(calendarSections), "日历成员标签不得拼接“带 N 人”");
 
-const recordMemberSection = functionSection(indexHtml, "createRecordMemberRow", "saveRecordDialog");
-const saveRecordSection = functionSection(indexHtml, "saveRecordDialog", "upsertSession");
+const saveRecordSection = functionSection(indexHtml, "savePaymentRecordDirect", "upsertSession");
 const buildParticipantSection = functionSection(indexHtml, "buildSessionParticipants", "copyPaymentScreenshot");
 for (const field of ["ownerPlayerId", "ownerName", "isCompanion"]) {
   assert.ok(new RegExp(`\\b${field}\\b`).test(buildParticipantSection), `新订场明细应写入 ${field}`);
-  assert.ok(new RegExp(`\\b${field}\\b`).test(recordMemberSection), `订场确认页应暂存 ${field}`);
-  assert.ok(new RegExp(`\\b${field}\\b`).test(saveRecordSection), `订场确认页保存时应回传 ${field}`);
 }
+assert.match(saveRecordSection, /players: record\.players/, "直接保存应提交群收款生成的逐人明细及归属");
 
 const ownershipSection = functionSection(indexHtml, "resolveChainEntryOwnership", "normalizeRepeatedMemberEntries");
 assert.ok(/if \(!match\.player\)/.test(ownershipSection), "未登记的显式归属人必须阻止进入收款");
@@ -320,7 +318,6 @@ assert.ok(/hasOwnProperty\.call\(raw \|\| \{\}, ["']ownerPlayerId["']\)/.test(no
 const ownerKeySection = functionSection(indexHtml, "getSessionOwnerKey", "projectSessionParticipants");
 assert.ok(!/\?\?[^\n]*row\.playerId/.test(ownerKeySection), "明确删除的 owner 不能从历史 playerId 自动复活");
 
-assert.ok(/slotsInput\.readOnly\s*=\s*true/.test(recordMemberSection), "聚合确认页人数必须返回接龙助手修改");
 const calendarSummarySection = functionSection(indexHtml, "buildCalendarSummaryLine", "setCalendarRecordMetaText");
 assert.ok(/group\.totalAmount\s*\/\s*group\.totalSlots/.test(calendarSummarySection), "男女多场平均费用必须分别按该性别总金额除以总人次");
 const paymentLineSection = functionSection(indexHtml, "addPaymentLine", "mapToPaymentRows");

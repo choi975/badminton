@@ -115,7 +115,8 @@ async (page) => {
   // Simulate a late shared-draft update while the shake dialog is already open.
   await page.evaluate(text=>{const input=document.querySelector('#chainInput');input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));},imported);
   assert(await page.evaluate(()=>isChainActivityDatePending()),'Imported date must remain unconfirmed');
-  await page.locator('#shakeCourtGroupsBtn').click(); await saved();
+  assert(await page.locator('#shakeCourtGroupsBtn').count()===0,'Shake dialog uses the arrangement settings entry');
+  await page.evaluate(()=>courtArrangementController.open('settings')); await saved();
   assert(await page.locator('#caBoardPanel').isHidden()&&await page.locator('#caCopy').isDisabled(),'Pending dates only allow long-term settings');
   await page.getByLabel('选择长期偏好成员').selectOption(String(f.roster[0].id));
   await page.locator('#caSettingsPanel').getByLabel('打球偏好',{exact:true}).selectOption('fixed');

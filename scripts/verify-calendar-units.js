@@ -15,18 +15,20 @@ function node() {
 const dateString = "2026-10-08";
 const state = {
   readOnly: true, sessions: [],
-  calendar: { year: 2026, month: 10, selectedDates: [dateString], showLedger: false, showCourtCount: false,
-    anchorDate: dateString, highlightedMember: { key: "player:1" } },
+  calendar: { year: 2026, month: 10, selectedDates: [dateString], showLedger: false, unit: "hours", showAverageGrade: false,
+    anchorDate: dateString, highlightedMembers: new Map([["player:1", "球友"]]) },
 };
 const els = Object.fromEntries(["calendarUnitToggle", "calendarLedgerToggle", "calendarGrid", "calendarScroll"].map((key) => [key, node()]));
 els.calendarScroll.scrollTop = 120;
 const ledgerIcon = node();
 els.calendarLedgerToggle.append(ledgerIcon);
-const names = ["createCalendarDayButton", "getSessionsOnDate", "getLocalDateString", "calendarMonthKey", "formatMoney",
+const unitConfig = paymentHtml.match(/const CALENDAR_DISPLAY_UNITS = (\{[\s\S]+?\n    \});/)[1];
+const names = ["createCalendarDayButton", "getSessionsOnDate", "getCalendarParticipantCount", "getLocalDateString", "calendarMonthKey", "formatMoney",
   "updateCalendarUnitControls", "updateCalendarLedgerControls", "toggleCalendarUnit", "openCalendarModal"];
 let renders = 0;
 const api = loadPaymentFunctions(names, {
   state, els, document: { createElement: node }, calculateSessionsLedgerAmount: () => -12.34,
+  CALENDAR_DISPLAY_UNITS: new Function(`return ${unitConfig}`)(),
   renderCalendar() {
     renders++;
     api.updateCalendarUnitControls();
@@ -49,16 +51,15 @@ const display = (expected, unit) => {
 };
 
 api.updateCalendarUnitControls();
-assert.equal(els.calendarUnitToggle.attrs["aria-pressed"], "false");
-assert.equal(els.calendarUnitToggle.attrs["aria-label"], "切换为场数（3小时=1个场）");
+assert.equal(els.calendarUnitToggle.attrs["aria-label"], "当前显示小时，点击切换为场地数");
 assert.ok(!els.calendarGrid.classList.values.has("show-court-count"));
 for (const [hours, count] of [[0, "0"], [0.5, "1"], [1, "1"], [1.5, "1"], [2, "1"],
   [2.5, "1"], [3, "1"], [4, "2"], [4.5, "2"], [5, "2"], [5.5, "2"], [6, "2"], [7, "3"], [8, "3"], [11, "4"], [15, "5"]]) {
   state.sessions = [session(globalThis.BadmintonCourtPricing.fromHours(hours))];
   const saved = structuredClone(state.sessions);
-  state.calendar.showCourtCount = false;
+  state.calendar.unit = "hours";
   display(String(hours), "小时");
-  state.calendar.showCourtCount = true;
+  state.calendar.unit = "courts";
   const courtDay = display(count, "个场");
   assert.equal(byClass(courtDay, "calendar-day-badge").title, `实际${hours}小时，日期格场数向上取整显示`);
   assert.deepEqual(state.sessions, saved, "Display conversion must not rewrite historical records or fees");
@@ -67,9 +68,9 @@ state.sessions = [session("1.833")];
 display("2", "个场");
 state.sessions = [session(0.333), session(0.333), session(0.333)];
 display("1", "个场");
-state.calendar.showCourtCount = false;
+state.calendar.unit = "hours";
 display("3", "小时");
-state.calendar.showCourtCount = true;
+state.calendar.unit = "courts";
 state.sessions = [session(0.333), session(0.666)];
 display("1", "个场");
 state.sessions = [session(0.666), session(0.666), session(0.666)];
@@ -77,7 +78,7 @@ display("2", "个场");
 state.sessions = [session(1.000001)];
 display("2", "个场");
 state.sessions = [session(0.666), session(0.666, { venue: "文体" })];
-state.calendar.showCourtCount = true;
+state.calendar.unit = "courts";
 let button = display("2", "个场");
 assert.equal(byClass(button, "calendar-day-session-count").textContent, "2局");
 assert.equal(byClass(button, "calendar-day-venue").textContent, "多球馆");
@@ -85,42 +86,48 @@ assert.equal(byClass(button, "calendar-day-ledger"), undefined, "Unit toggle nev
 state.sessions = [];
 assert.equal(byClass(day(), "calendar-day-badge"), undefined, "Empty dates stay empty in court mode");
 
-state.sessions = [session(2)];
-state.calendar.showCourtCount = false;
+state.sessions = [session(2, { players: [{ slots: 3, plusCount: 2 }, { slots: 1, isCompanion: true }, { slots: 0 }] })];
+state.calendar.unit = "hours";
 state.calendar.showLedger = true;
 const before = structuredClone(state);
 api.toggleCalendarUnit();
 assert.equal(renders, 1);
-assert.equal(state.calendar.showCourtCount, true);
-assert.equal(els.calendarUnitToggle.attrs["aria-pressed"], "true");
-assert.equal(els.calendarUnitToggle.attrs["aria-label"], "切换为小时");
-assert.match(els.calendarUnitToggle.title, /当前显示场数/);
+assert.equal(state.calendar.unit, "courts");
+assert.equal(els.calendarUnitToggle.attrs["aria-label"], "当前显示场地数，点击切换为人数");
+assert.match(els.calendarUnitToggle.title, /当前显示场地数/);
 assert.ok(els.calendarGrid.classList.values.has("show-court-count"));
 button = display("2", "个场");
 assert.equal(byClass(button, "calendar-day-ledger").textContent, "-12.34");
 assert.ok(els.calendarGrid.classList.values.has("show-ledger"));
 assert.equal(els.calendarLedgerToggle.children[0], ledgerIcon, "Updating ledger state must preserve its icon");
 assert.deepEqual(state.calendar.selectedDates, before.calendar.selectedDates);
-assert.deepEqual(state.calendar.highlightedMember, before.calendar.highlightedMember);
+assert.deepEqual(state.calendar.highlightedMembers, before.calendar.highlightedMembers);
 assert.equal(state.calendar.anchorDate, before.calendar.anchorDate);
 assert.deepEqual(state.sessions, before.sessions);
 assert.equal(els.calendarScroll.scrollTop, 120);
 api.toggleCalendarUnit();
+assert.equal(state.calendar.unit, "people");
+assert.equal(els.calendarUnitToggle.attrs["aria-label"], "当前显示人数，点击切换为小时");
+display("4", "人");
+state.sessions.push(session(1, { players: [{ slots: 2, plusCount: 1 }] }));
+display("6", "人");
+state.sessions.pop();
+api.toggleCalendarUnit();
 display("6", "小时");
 assert.equal(state.calendar.showLedger, true);
-assert.equal(els.calendarUnitToggle.attrs["aria-pressed"], "false");
+assert.equal(els.calendarUnitToggle.attrs["aria-label"], "当前显示小时，点击切换为场地数");
 assert.ok(!els.calendarGrid.classList.values.has("show-court-count"));
-state.calendar.showCourtCount = true;
+state.calendar.unit = "courts";
 state.readOnly = false;
 display("2", "个场");
 api.openCalendarModal();
-assert.equal(state.calendar.showCourtCount, true, "Reopening keeps the current display preference");
+assert.equal(state.calendar.unit, "courts", "Reopening keeps the current display preference");
 assert.equal(state.calendar.showLedger, false, "Reopening still hides private ledger amounts");
 
 // Date badges are rounded independently, but neither monthly nor selected-date totals are rounded.
 const summaryEls = { calendarSelectionText: node() };
 const summaries = loadPaymentFunctions([
-  "renderCalendarSelection", "getSessionsForSelection", "formatCalendarSummaryMonth", "formatCalendarMonth",
+  "renderCalendarSelection", "getSessionsForSelection", "getCalendarParticipantCount", "formatCalendarSummaryMonth", "formatCalendarMonth",
   "buildCalendarSummaryLine", "getCalendarGenderStats", "courtPriceBreakdown", "formatCompactNumber", "formatMoney",
 ], { state, els: summaryEls });
 const sampleDates = [[1, 5], [2, 5], [3, 6], [4, 10], [5, 11], [6, 9], [7, 5], [9, 8], [10, 5],
@@ -128,18 +135,20 @@ const sampleDates = [[1, 5], [2, 5], [3, 6], [4, 10], [5, 11], [6, 9], [7, 5], [
 state.sessions = sampleDates.map(([date, hours]) => session(globalThis.BadmintonCourtPricing.fromHours(hours), {
   date: "2026-11-" + String(date).padStart(2, "0"),
   courtPriceRows: [{ price: 70, count: globalThis.BadmintonCourtPricing.fromHours(hours) }],
+  players: [{ slots: 3, plusCount: 2 }, { slots: 1, isCompanion: true }],
 }));
 state.calendar.year = 2026;
 state.calendar.month = 11;
 state.calendar.selectedDates = [];
-state.calendar.showCourtCount = false;
+state.calendar.unit = "hours";
 const savedMonthlySessions = structuredClone(state.sessions);
 summaries.renderCalendarSelection();
 const exactTop = summaryEls.calendarSelectionText.textContent;
 const exactBottom = summaries.buildCalendarSummaryLine(state.sessions);
 assert.ok(exactTop.includes("33.833 个场地"), "Monthly header retains the actual three-hour equivalent");
+assert.ok(exactTop.includes("52 人次"), "Monthly header counts every seat across sessions, including guests");
 assert.ok(exactBottom.includes("70元×33.833个"), "Monthly fee summary retains the actual three-hour equivalent");
-state.calendar.showCourtCount = true;
+state.calendar.unit = "courts";
 const roundedCells = sampleDates.map(([date]) => api.createCalendarDayButton(new Date(2026, 10, date)));
 assert.equal(roundedCells.reduce((sum, cell) => sum + Number(byClass(cell, "calendar-day-count").textContent), 0), 37,
   "Each date badge rounds only its own combined hours up");
@@ -149,10 +158,11 @@ assert.equal(summaries.buildCalendarSummaryLine(state.sessions), exactBottom, "T
 state.calendar.selectedDates = ["2026-11-01"];
 summaries.renderCalendarSelection();
 assert.ok(summaryEls.calendarSelectionText.textContent.includes("1.666 个场地"), "Selected-date header also retains actual counts");
+assert.ok(summaryEls.calendarSelectionText.textContent.includes("4 人次"));
 assert.ok(summaries.buildCalendarSummaryLine(summaries.getSessionsForSelection()).includes("70元×1.666个"));
 assert.deepEqual(state.sessions, savedMonthlySessions, "Rounding never writes back to court counts, pricing rows or fees");
 
-for (const [id, icon] of [["calendarUnitToggle", "arrow-left-right"], ["calendarLedgerToggle", "notebook-pen"]]) {
+for (const [id, icon] of [["calendarGradeToggle", "chart-no-axes-column-increasing"], ["calendarUnitToggle", "arrow-left-right"], ["calendarLedgerToggle", "notebook-pen"]]) {
   const markup = paymentHtml.match(new RegExp('<button id="' + id + '"[^>]*>.*?</button>'))?.[0];
   assert.ok(markup, "Missing calendar icon toggle: " + id);
   assert.ok(markup.includes('data-lucide="' + icon + '"'));
@@ -162,6 +172,7 @@ for (const [id, icon] of [["calendarUnitToggle", "arrow-left-right"], ["calendar
   assert.ok(markup.endsWith("</i></button>"), "Icon toggle has no visible text label");
 }
 assert.ok(paymentHtml.includes('calendarUnitToggle.addEventListener("click", toggleCalendarUnit)'));
+assert.ok(paymentHtml.includes('calendarGradeToggle.addEventListener("click", toggleCalendarAverageGrade)'));
 const renderSource = paymentHtml.slice(paymentHtml.indexOf("    function renderCalendar("), paymentHtml.indexOf("    function ensureCalendarMonthRendered("));
 assert.ok(renderSource.includes("updateCalendarUnitControls()"));
 assert.ok(renderSource.includes("if (preserveScroll) els.calendarScroll.scrollTop = previousScrollTop"));
