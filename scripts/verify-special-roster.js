@@ -161,6 +161,40 @@ api.processChain();
 assert.equal(els.chainOutput.children.length,0);
 assert.equal(els.extractRosterBtn.disabled,true);
 assert.ok(before);
+
+const prefixedRows = ["1、 【L2.7】 S", "2、 【L3.5】 四叶草🌸", "1、 【L2.0】 Ni 姐姐🌸"];
+els.chainInput.value = [
+  "周一 19点 广羽（马安店）",
+  "组织者：choi",
+  "活动时间：12-07 (周一) 19:00 ~ 22:00",
+  "活动地点：广羽体育俱乐部（马安店）",
+  "",
+  "【可对抗可养生】",
+  "【场地：1、2 号场】",
+  ...prefixedRows.slice(0, 2),
+  "",
+  "【新手】",
+  "【场地：3 号场】",
+  prefixedRows[2],
+  "",
+  "报名链接：weixin://dl/business/?t=roster-test",
+].join("\n");
+api.processChain();
+assert.equal(els.extractRosterBtn.disabled, false, "L-prefixed grades enable the roster extraction button");
+await api.extractMiniProgramRoster();
+assert.equal(els.chainInput.value, prefixedRows.join("\n"));
+assert.equal(state.chainActivityDate, "2026-12-07");
+assert.equal(state.chainDateSource, "recognized");
+assert.equal(find("四叶草🌸").player.id, 5);
+assert.equal(find("四叶草🌸").rawInputLevel, "L3.5");
+assert.equal(find("Ni 姐姐🌸").gender, "女");
+assert.equal(els.chainOutput.hidden, false);
+assert.deepEqual(els.chainOutput.children.map(row => row.children[0].textContent), [
+  "1. 四叶草🌸（3.5级）",
+  "2. S（2.5级）",
+  "3. Ni 姐姐🌸（2级）",
+]);
+
 assert.doesNotMatch(html,/id="(?:attemptTrialModeBtn|pasteInputBtn)"/);
 assert.match(html,/id="extractRosterBtn"/);
 assert.match(html,/els\.extractRosterBtn\.addEventListener\("click", extractMiniProgramRoster\)/);

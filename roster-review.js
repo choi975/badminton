@@ -19,11 +19,12 @@
   }
 
   function parseLevelPrefix(value) {
-    const match = String(value || "").match(/^\s*[【[]\s*(\d+(?:\.\d+)?\s*级?|等级不详|不详)\s*[】\]]\s*(.+?)\s*$/);
+    const match = String(value || "").match(/^\s*[【[]\s*(L?\d+(?:\.\d+)?\s*级?|等级不详|不详)\s*[】\]]\s*(.+?)\s*$/i);
     if (!match) return null;
     const rawLevel = match[1].trim();
-    const normalizedLevel = normalizeLevel(rawLevel);
-    return { name: match[2], level: /级$/.test(rawLevel) || /不详$/.test(rawLevel) ? rawLevel : rawLevel + "级", rawLevel, normalizedLevel };
+    const levelText = rawLevel.replace(/^L/i, "");
+    const level = /(?:级|不详)$/.test(levelText) ? levelText : levelText + "级";
+    return { name: match[2], level, rawLevel, normalizedLevel: normalizeLevel(levelText) };
   }
 
   function findPlayerMatch(value, aliasIndex) {
