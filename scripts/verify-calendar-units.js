@@ -15,7 +15,7 @@ function node() {
 const dateString = "2026-10-08";
 const state = {
   readOnly: true, sessions: [],
-  calendar: { year: 2026, month: 10, selectedDates: [dateString], showLedger: false, unit: "hours", showAverageGrade: false,
+  calendar: { year: 2026, month: 10, selectedDates: [dateString], showLedger: false, unit: "hours", levelGroupName: "",
     anchorDate: dateString, highlightedMembers: new Map([["player:1", "球友"]]) },
 };
 const els = Object.fromEntries(["calendarUnitToggle", "calendarLedgerToggle", "calendarGrid", "calendarScroll"].map((key) => [key, node()]));
@@ -162,7 +162,7 @@ assert.ok(summaryEls.calendarSelectionText.textContent.includes("4 人次"));
 assert.ok(summaries.buildCalendarSummaryLine(summaries.getSessionsForSelection()).includes("70元×1.666个"));
 assert.deepEqual(state.sessions, savedMonthlySessions, "Rounding never writes back to court counts, pricing rows or fees");
 
-for (const [id, icon] of [["calendarGradeToggle", "chart-no-axes-column-increasing"], ["calendarUnitToggle", "arrow-left-right"], ["calendarLedgerToggle", "notebook-pen"]]) {
+for (const [id, icon] of [["calendarUnitToggle", "arrow-left-right"], ["calendarLedgerToggle", "notebook-pen"]]) {
   const markup = paymentHtml.match(new RegExp('<button id="' + id + '"[^>]*>.*?</button>'))?.[0];
   assert.ok(markup, "Missing calendar icon toggle: " + id);
   assert.ok(markup.includes('data-lucide="' + icon + '"'));
@@ -172,7 +172,6 @@ for (const [id, icon] of [["calendarGradeToggle", "chart-no-axes-column-increasi
   assert.ok(markup.endsWith("</i></button>"), "Icon toggle has no visible text label");
 }
 assert.ok(paymentHtml.includes('calendarUnitToggle.addEventListener("click", toggleCalendarUnit)'));
-assert.ok(paymentHtml.includes('calendarGradeToggle.addEventListener("click", toggleCalendarAverageGrade)'));
 const renderSource = paymentHtml.slice(paymentHtml.indexOf("    function renderCalendar("), paymentHtml.indexOf("    function ensureCalendarMonthRendered("));
 assert.ok(renderSource.includes("updateCalendarUnitControls()"));
 assert.ok(renderSource.includes("if (preserveScroll) els.calendarScroll.scrollTop = previousScrollTop"));

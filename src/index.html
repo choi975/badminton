@@ -3063,9 +3063,10 @@
 
     .calendar-summary-actions {
       display: flex;
-      flex: 0 0 auto;
+      flex: 0 1 auto;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       margin-left: auto;
     }
 
@@ -3091,7 +3092,51 @@
       color: var(--accent-dark);
     }
 
-    .calendar-icon-toggle:focus-visible {
+    .calendar-level-label {
+      min-width: 0;
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .calendar-level-label:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    #calendarLevelRange { white-space: nowrap; }
+
+    .calendar-level-picker {
+      position: relative;
+      flex: none;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .calendar-summary .calendar-level-picker.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .calendar-level-picker select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      font-size: 16px;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .calendar-icon-toggle:focus-visible,
+    .calendar-level-picker:has(select:focus-visible) {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -3469,6 +3514,7 @@
 
     .calendar-day.member-highlighted {
       background: color-mix(in srgb, #fff, var(--amber) var(--calendar-attendance-depth));
+      color: #382309;
     }
 
     .calendar-day.member-highlighted:not(.selected):not(.today) {
@@ -3487,40 +3533,25 @@
       opacity: 1;
     }
 
-    .calendar-day[data-average-grade] {
-      background: color-mix(in srgb, #fff, var(--accent) var(--calendar-grade-depth));
+    .calendar-day.member-highlighted :is(.calendar-day-badge, .calendar-day-session-count, .calendar-day-ledger) {
+      color: inherit;
     }
 
-    .calendar-day[data-average-grade] .calendar-day-meta {
-      opacity: 1;
-    }
-
-    .calendar-day[data-average-grade]::after,
     .calendar-day[data-member-count]::before {
       position: absolute;
+      top: 5px;
+      right: 5px;
       z-index: 1;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: #fff5df;
+      color: #623700;
       pointer-events: none;
       white-space: nowrap;
       font-size: 10px;
       font-weight: 700;
       line-height: 13px;
       font-variant-numeric: tabular-nums;
-    }
-
-    .calendar-day[data-average-grade]::after {
-      bottom: 4px;
-      left: 6px;
-      color: var(--accent-dark);
-      content: "均 " attr(data-average-grade);
-    }
-
-    .calendar-day[data-member-count]::before {
-      top: 5px;
-      right: 5px;
-      padding: 0 3px;
-      border-radius: 3px;
-      background: color-mix(in srgb, #fff, var(--amber) var(--calendar-attendance-depth));
-      color: #713f00;
       content: attr(data-member-count);
     }
 
@@ -3529,21 +3560,6 @@
     }
 
     @media (max-width: 560px) {
-      .calendar-continuous-grid.show-average-grade .calendar-day { min-height: 84px; }
-      .calendar-continuous-grid.show-average-grade .calendar-day.has-multiple-sessions { min-height: 100px; }
-      .calendar-continuous-grid.show-average-grade.show-ledger .calendar-day { min-height: 102px; }
-      .calendar-continuous-grid.show-average-grade.show-ledger .calendar-day.has-multiple-sessions { min-height: 116px; }
-
-      .calendar-day[data-average-grade]::after {
-        left: 2px;
-        right: 2px;
-        font-size: 9px;
-        text-align: center;
-        content: attr(data-average-grade);
-      }
-
-      .show-ledger .calendar-day[data-average-grade]::after { bottom: 23px; }
-
       .calendar-day[data-member-count]::before,
       .calendar-day.has-multiple-sessions[data-member-count]::before {
         right: 2px;
@@ -5012,7 +5028,13 @@
         <div class="calendar-summary">
           <span id="calendarSelectionText">当前月份：0 场球局 · 0 个场地 · 0 人次</span>
           <div class="calendar-summary-actions">
-            <button id="calendarGradeToggle" class="calendar-icon-toggle" type="button" aria-pressed="false" aria-controls="calendarGrid" aria-label="显示平均等级" title="按当天平均等级着色"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i></button>
+            <span id="calendarLevelLabel" class="calendar-level-label" hidden><span id="calendarLevelName"></span><span id="calendarLevelRange"></span></span>
+            <label id="calendarLevelPicker" class="calendar-icon-toggle calendar-level-picker" title="按等级分组筛选出勤">
+              <i data-lucide="list-filter" aria-hidden="true"></i>
+              <select id="calendarLevelFilter" aria-label="按等级分组筛选出勤" aria-controls="calendarGrid calendarDayRecords">
+                <option value="">清除等级筛选</option>
+              </select>
+            </label>
             <button id="calendarUnitToggle" class="calendar-icon-toggle" type="button" aria-controls="calendarGrid" aria-label="当前显示小时，点击切换为场地数" title="当前显示小时，点击切换为场地数"><i data-lucide="arrow-left-right" aria-hidden="true"></i></button>
             <button id="calendarLedgerToggle" class="calendar-icon-toggle calendar-ledger-toggle" type="button" aria-pressed="false" aria-controls="calendarGrid calendarLedgerTotal" aria-label="显示记账" title="显示日期和汇总栏中的记账金额"><i data-lucide="notebook-pen" aria-hidden="true"></i></button>
           </div>
@@ -5535,7 +5557,7 @@
         summaryCollapsed: false,
         showLedger: false,
         unit: "hours",
-        showAverageGrade: false,
+        levelGroupName: "",
         highlightedMembers: new Map(),
         highlightPointerStartedOnControl: false,
       },
@@ -5607,7 +5629,11 @@
       calendarTodayBtn: document.getElementById("calendarTodayBtn"),
       calendarLedgerToggle: document.getElementById("calendarLedgerToggle"),
       calendarUnitToggle: document.getElementById("calendarUnitToggle"),
-      calendarGradeToggle: document.getElementById("calendarGradeToggle"),
+      calendarLevelPicker: document.getElementById("calendarLevelPicker"),
+      calendarLevelFilter: document.getElementById("calendarLevelFilter"),
+      calendarLevelLabel: document.getElementById("calendarLevelLabel"),
+      calendarLevelName: document.getElementById("calendarLevelName"),
+      calendarLevelRange: document.getElementById("calendarLevelRange"),
       calendarLedgerTotal: document.getElementById("calendarLedgerTotal"),
       calendarExpandBtn: document.getElementById("calendarExpandBtn"),
       calendarMonthLabel: document.getElementById("calendarMonthLabel"),
@@ -6024,7 +6050,7 @@
       els.calendarDetailNextBtn.addEventListener("click", () => shiftCalendarDetail(1));
       els.calendarLedgerToggle.addEventListener("click", toggleCalendarLedger);
       els.calendarUnitToggle.addEventListener("click", toggleCalendarUnit);
-      els.calendarGradeToggle.addEventListener("click", toggleCalendarAverageGrade);
+      els.calendarLevelFilter.addEventListener("change", () => selectCalendarLevelGroup(els.calendarLevelFilter.value));
       els.calendarExpandBtn.addEventListener("click", toggleCalendarExpanded);
       els.calendarSummaryToggle.addEventListener("click", toggleCalendarSummary);
       els.calendarModal.addEventListener("pointerdown", handleCalendarHighlightPointerDown, { capture: true });
@@ -8473,6 +8499,7 @@
         renderCalendarSelection();
         renderCalendarDayPanel();
       }
+      if (changed) refreshCalendarHighlights();
     }
 
     function updateCalendarActiveMonthStyles() {
@@ -8504,7 +8531,7 @@
         summaryCollapsed: false,
         showLedger: false,
         unit: state.calendar.unit,
-        showAverageGrade: state.calendar.showAverageGrade,
+        levelGroupName: "",
         highlightedMembers: new Map(),
         highlightPointerStartedOnControl: false,
       };
@@ -8536,7 +8563,7 @@
     }
 
     function calendarHighlightTargetIsControl(target) {
-      return Boolean(target?.closest?.('button, a, input, select, textarea, [role="button"], [contenteditable="true"]'));
+      return Boolean(target?.closest?.('button, a, input, select, textarea, [role="button"], [contenteditable="true"], .calendar-level-picker, .calendar-level-label'));
     }
 
     function handleCalendarHighlightPointerDown(event) {
@@ -8545,78 +8572,120 @@
     }
 
     function clearCalendarMemberHighlightOnBlank(event) {
-      if (!state.calendar.highlightedMembers.size || state.calendar.highlightPointerStartedOnControl
+      if ((!state.calendar.highlightedMembers.size && !state.calendar.levelGroupName) || state.calendar.highlightPointerStartedOnControl
         || calendarHighlightTargetIsControl(event.target)) return;
+      state.calendar.levelGroupName = "";
       state.calendar.highlightedMembers.clear();
       refreshCalendarHighlights();
     }
 
-    function collectCalendarHighlights(sessions, highlightedMembers, showAverageGrade) {
+    function formatCalendarLevelRange(group) {
+      const range = group.min === group.max ? `${group.min}级` : `${group.min}级~${group.max}级`;
+      return `（${range}）`;
+    }
+
+    function renderCalendarLevelOptions() {
+      const clear = document.createElement("option");
+      clear.value = "";
+      clear.textContent = "清除等级筛选";
+      const options = state.levelGroups.map((group) => {
+        const option = document.createElement("option");
+        option.value = group.name;
+        option.textContent = group.name + formatCalendarLevelRange(group);
+        return option;
+      });
+      els.calendarLevelFilter.replaceChildren(clear, ...options);
+    }
+
+    function selectCalendarLevelGroup(name) {
+      state.calendar.levelGroupName = name;
+      state.calendar.highlightedMembers.clear();
+      refreshCalendarHighlights();
+    }
+
+    function collectCalendarHighlights(sessions, highlightedMembers) {
       const dates = new Map();
-      if (!highlightedMembers.size && !showAverageGrade) return dates;
+      if (!highlightedMembers.size) return dates;
       for (const session of sessions) {
-        const day = dates.get(session.date) || { attendees: new Set(), levelSum: 0, knownLevels: 0 };
-        dates.set(session.date, day);
-        if (highlightedMembers.size) {
-          for (const group of projectSessionParticipants(session.players)) {
-            if (group.ownerPresent && highlightedMembers.has(group.key)) day.attendees.add(group.key);
-          }
-        }
-        if (showAverageGrade) {
-          for (const row of session.players || []) {
-            const level = levelRank(row.level);
-            // 旧的合并记录只保存了一人的等级，其他随行名额单独计入人数。
-            if (level > 0 && row.slots > (row.isCompanion ? 0 : row.plusCount || 0)) {
-              day.levelSum += level;
-              day.knownLevels += 1;
-            }
-          }
+        for (const group of projectSessionParticipants(session.players)) {
+          if (!group.ownerPresent || !highlightedMembers.has(group.key)) continue;
+          if (!dates.has(session.date)) dates.set(session.date, new Set());
+          dates.get(session.date).add(group.key);
         }
       }
       return dates;
     }
 
     function refreshCalendarHighlights() {
-      const { highlightedMembers, showAverageGrade } = state.calendar;
-      const dates = collectCalendarHighlights(state.sessions, highlightedMembers, showAverageGrade);
-      const averages = [...dates.values()].filter(day => day.knownLevels).map(day => day.levelSum / day.knownLevels);
-      const lowest = Math.min(...averages);
-      const highest = Math.max(...averages);
+      const { highlightedMembers, levelGroupName, year, month } = state.calendar;
+      const group = state.levelGroups.find((item) => item.name === levelGroupName);
+      if (levelGroupName) {
+        highlightedMembers.clear();
+        state.calendar.levelGroupName = group?.name || "";
+        if (group) {
+          for (const player of state.players) {
+            if (LevelGroups.getLabel(player.level, state.levelGroups) === group.name) {
+              highlightedMembers.set(`player:${player.id}`, paymentDisplayName(player));
+            }
+          }
+        }
+      }
+      els.calendarLevelFilter.value = state.calendar.levelGroupName;
+      els.calendarLevelName.textContent = group?.name || "";
+      els.calendarLevelRange.textContent = group ? formatCalendarLevelRange(group) : "";
+      els.calendarLevelLabel.hidden = !group;
+      els.calendarLevelPicker.classList.toggle("is-active", Boolean(group));
+
+      const dates = collectCalendarHighlights(state.sessions, highlightedMembers);
+      const monthIndex = calendarMonthIndex(year, month);
+      const firstDate = getLocalDateString(getCalendarRangeStartDate(monthIndex));
+      const lastDate = getLocalDateString(getCalendarRangeEndDate(monthIndex));
+      let peak = 3;
+      for (const [date, attendees] of dates) {
+        if (date >= firstDate && date <= lastDate) peak = Math.max(peak, attendees.size);
+      }
 
       els.calendarGrid.querySelectorAll(".calendar-day[data-date]").forEach((button) => {
-        const day = dates.get(button.dataset.date);
-        const attended = day?.attendees.size || 0;
-        const details = [];
+        const attendees = dates.get(button.dataset.date);
+        const attended = attendees?.size || 0;
+        let detail = "";
         button.classList.toggle("member-highlighted", attended > 0);
         if (attended) {
-          const names = [...day.attendees].map(key => highlightedMembers.get(key));
+          const names = [...attendees].map(key => highlightedMembers.get(key));
+          // 按本月可见日期的最高人数展开色阶，低人数之间也保留明显的深浅差。
+          const depth = Math.sqrt(Math.min(1, (attended - 1) / (peak - 1)));
           button.dataset.memberCount = `${attended}人`;
-          button.style.setProperty("--calendar-attendance-depth", `${9 + 21 * attended / highlightedMembers.size}%`);
-          details.push(`已选成员到场 ${attended}/${highlightedMembers.size} 人（${names.join("、")}）`);
+          button.style.setProperty("--calendar-attendance-depth", `${8 + 60 * depth}%`);
+          detail = `已选成员到场 ${attended} 人（${names.join("、")}）`;
         } else {
           delete button.dataset.memberCount;
           button.style.removeProperty("--calendar-attendance-depth");
         }
-        if (day?.knownLevels) {
-          const average = day.levelSum / day.knownLevels;
-          const depth = highest > lowest ? (average - lowest) / (highest - lowest) : 0.5;
-          const label = `${formatCompactNumber(average)}级`;
-          button.dataset.averageGrade = label;
-          button.style.setProperty("--calendar-grade-depth", `${12 + 25 * depth}%`);
-          details.push(`平均等级 ${label}（${day.knownLevels} 人次有等级）`);
-        } else {
-          delete button.dataset.averageGrade;
-          button.style.removeProperty("--calendar-grade-depth");
-        }
-        button.title = details.join("\n");
-        button.setAttribute("aria-label", [button.dataset.summaryLabel, ...details].join("，"));
+        button.title = detail;
+        button.setAttribute("aria-label", detail ? `${button.dataset.summaryLabel}，${detail}` : button.dataset.summaryLabel);
       });
-      els.calendarDayRecords.querySelectorAll(".calendar-member-name[data-member-key]").forEach((button) => {
-        button.setAttribute("aria-pressed", String(highlightedMembers.has(button.dataset.memberKey)));
-      });
+      refreshCalendarMemberButtons();
+    }
+
+    function refreshCalendarMemberButtons() {
+      const { highlightedMembers, levelGroupName } = state.calendar;
+      const buttons = [...els.calendarDayRecords.querySelectorAll(".calendar-member-name[data-member-key]")];
+      const present = levelGroupName
+        ? new Set(buttons.filter(button => button.dataset.ownerPresent === "1").map(button => button.dataset.memberKey))
+        : null;
+      for (const button of buttons) {
+        const key = button.dataset.memberKey;
+        button.setAttribute("aria-pressed", String(highlightedMembers.has(key) && (!present || present.has(key))));
+      }
     }
 
     function toggleCalendarMemberHighlight(member) {
+      if (state.calendar.levelGroupName) {
+        // 手动增减时，从当前名单已勾选的人开始。
+        const checked = els.calendarDayRecords.querySelectorAll('.calendar-member-name[aria-pressed="true"]');
+        state.calendar.highlightedMembers = new Map([...checked].map(button => [button.dataset.memberKey, button.textContent]));
+        state.calendar.levelGroupName = "";
+      }
       const { highlightedMembers } = state.calendar;
       if (highlightedMembers.has(member.key)) highlightedMembers.delete(member.key);
       else highlightedMembers.set(member.key, member.name);
@@ -8635,6 +8704,7 @@
       button.type = "button";
       button.className = "calendar-member-name";
       button.dataset.memberKey = memberKey;
+      button.dataset.ownerPresent = member.ownerPresent ? "1" : "0";
       button.textContent = member.name;
       button.title = `点击选择或取消${member.name}，可多选，点击空白处清空`;
       button.setAttribute("aria-pressed", String(state.calendar.highlightedMembers.has(memberKey)));
@@ -8705,6 +8775,7 @@
       });
       renderCalendarSelection();
       renderCalendarDayPanel();
+      if (state.calendar.levelGroupName) refreshCalendarMemberButtons();
     }
 
     function toggleCalendarDate(dateString) {
@@ -8978,20 +9049,11 @@
       renderCalendar();
     }
 
-    function toggleCalendarAverageGrade() {
-      state.calendar.showAverageGrade = !state.calendar.showAverageGrade;
-      renderCalendarAtScrollAnchor();
-    }
-
     function toggleCalendarLedger() {
-      state.calendar.showLedger = !state.calendar.showLedger;
-      renderCalendarAtScrollAnchor();
-    }
-
-    function renderCalendarAtScrollAnchor() {
       const viewportTop = els.calendarScroll.getBoundingClientRect().top;
       const anchor = [...els.calendarGrid.children].find((day) => day.getBoundingClientRect().bottom > viewportTop);
       const anchorTop = anchor?.getBoundingClientRect().top;
+      state.calendar.showLedger = !state.calendar.showLedger;
       renderCalendar();
       const nextAnchor = anchor && els.calendarGrid.querySelector(`[data-date="${anchor.dataset.date}"]`);
       if (nextAnchor) els.calendarScroll.scrollTop += nextAnchor.getBoundingClientRect().top - anchorTop;
@@ -9022,11 +9084,7 @@
     function renderCalendar({ resetRange = false, preserveScroll = true } = {}) {
       updateCalendarLedgerControls();
       updateCalendarUnitControls();
-      const showAverageGrade = state.calendar.showAverageGrade;
-      els.calendarGradeToggle.setAttribute("aria-pressed", String(showAverageGrade));
-      els.calendarGradeToggle.setAttribute("aria-label", showAverageGrade ? "隐藏平均等级" : "显示平均等级");
-      els.calendarGradeToggle.title = showAverageGrade ? "关闭平均等级着色" : "按当天平均等级着色";
-      els.calendarGrid.classList.toggle("show-average-grade", showAverageGrade);
+      renderCalendarLevelOptions();
       const activeIndex = calendarMonthIndex(state.calendar.year, state.calendar.month);
       const previousScrollTop = els.calendarScroll.scrollTop;
       if (resetRange || state.calendar.rangeStart === null || state.calendar.rangeEnd === null) {
@@ -9319,8 +9377,9 @@
       const titleWrap = document.createElement("div");
       const memberMap = new Map();
       for (const group of projectSessionParticipants(sessions.flatMap((session) => session.players || []))) {
-        const current = memberMap.get(group.key) || { key: group.key, name: group.ownerName || "未知成员", amount: 0 };
+        const current = memberMap.get(group.key) || { key: group.key, name: group.ownerName || "未知成员", amount: 0, ownerPresent: false };
         current.amount += group.amount;
+        current.ownerPresent ||= group.ownerPresent;
         memberMap.set(group.key, current);
       }
 
@@ -9599,6 +9658,7 @@
         ));
         players.append(...members.map((group) => createCalendarMemberLabel({
           key: group.key, name: group.ownerName || "未知成员", amount: group.amount,
+          ownerPresent: group.ownerPresent,
         })));
       }
       card.append(players);
