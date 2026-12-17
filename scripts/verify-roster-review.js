@@ -15,6 +15,9 @@ const players = [
   { id: 5, name: "1fan", level: "3级", gender: "男", affiliation: "球友", updatedAt: "2026-11-02 00:00:00" },
   { id: 6, name: "Hx", level: "2级", gender: "男", affiliation: "球友", updatedAt: "2026-11-02 00:00:00" },
   { id: 7, name: "四叶草", level: "3级", gender: "女", affiliation: "球友", updatedAt: "2026-11-02 00:00:00" },
+  { id: 154, name: "威", level: "3.5级", gender: "男", affiliation: "特殊" },
+  { id: 175, name: "球友甲，威", level: "2.5级", gender: "男", affiliation: "球友" },
+  { id: 140, name: "顺景五金", level: "3级", gender: "男", affiliation: "球友" },
 ];
 const state = { players, plusOverrides: {}, chainEntries: [], readOnly: false, levelGroups: globalThis.BadmintonLevelGroups.normalize(null) };
 const names = ["parseChainLine", "parseSharedChainLevelPrefix", "parsePlusEntryMetadata", "cleanChainLine", "findPlayerMatchForLine", "getPlayerById", "normalizePlayerId",
@@ -48,8 +51,28 @@ for (const raw of ["oi1", "oi+1", "oi➕1", "【2.5】oi1"]) {
   assert.equal(entry.ownerPlayer.id, 1);
   assert.equal(entry.player, null);
   assert.ok(entry.clean.includes("oi+1") || entry.clean.includes("oi➕1"));
-  assert.equal(api.buildRosterReviewItems()[0].category, "companion");
+  const guest = api.buildRosterReviewItems()[0];
+  assert.equal(guest.category, "companion");
+  assert.equal(guest.mode, "companion");
+  assert.equal(guest.ownerId, 1);
 }
+roster(["8、【L2.5】威", "12、【L2.0】顺景五金2🌸", "【L2.0】顺景五金+2🌸", "薯条🌸"]);
+const [wei, numbered, plus, unknown] = api.buildRosterReviewItems();
+assert.equal(wei.category, "level");
+assert.equal(wei.playerId, 154);
+assert.equal(unknown.mode, "");
+for (const guest of [numbered, plus]) {
+  const guestPlan = api.buildRosterReviewPlan([guest]);
+  assert.equal(guestPlan.errors.size, 0);
+  assert.equal(guestPlan.creates.length, 0);
+  const [resolution] = guestPlan.resolutions;
+  assert.equal(resolution.kind, "companion");
+  assert.equal(resolution.ownerPlayerId, 140);
+  assert.equal(resolution.gender, "女");
+  assert.equal(resolution.levelText, "2级");
+}
+assert.equal(roster(["球友甲"])[0].player.id, 175);
+assert.equal(roster(["威+1"])[0].ownerPlayer.id, 154);
 assert.equal(roster(["【2.5级】oi1"])[0].levelText, "2.5级", "Guest grade never comes from oi's profile");
 for (const [name, id] of [["Hx7", 4], ["1fan", 5]]) assert.equal(roster([name])[0].player.id, id, "Exact complete name beats numeric suffix");
 assert.equal(roster(["Hx71"])[0].clean, "Hx7+1");

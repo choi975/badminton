@@ -46,7 +46,12 @@
     });
     if (!matches.length) return { player: null, ambiguousPlayers: [] };
     const longest = Math.max(...matches.map(item => item.normalized.length));
-    const players = new Map(matches.filter(item => item.normalized.length === longest).map(item => [Number(item.player.id), item.player]));
+    const best = matches.filter(item => item.normalized.length === longest);
+    // 同名外号让位于主名，多个同名主档仍需人工核对。
+    const primary = best.length > 1
+      ? best.filter(item => item.normalized === normalizeName(splitAliases(item.player.name)[0]))
+      : [];
+    const players = new Map((primary.length ? primary : best).map(item => [Number(item.player.id), item.player]));
     const candidates = [...players.values()];
     return candidates.length === 1 ? { player: candidates[0], ambiguousPlayers: [] } : { player: null, ambiguousPlayers: candidates };
   }

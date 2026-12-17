@@ -11845,7 +11845,9 @@
         const category = identity ? (entry.plusEntry ? "companion" : entry.ownerIssue?.type === "ambiguous" ? "ambiguous" : "unknown") : "level";
         const hint = entry.sourceLevel && entry.sourceLevel !== "不详" ? entry.sourceLevel
           : entry.levelText !== "不详" ? entry.levelText : "";
-        return [{ key: "entry-" + entry.index, entry, category, mode: category === "level" ? "member" : "",
+        const autoCompanion = entry.sourcePlusEntry && entry.ownerPlayer?.id && !entry.ownerIssue;
+        return [{ key: "entry-" + entry.index, entry, category,
+          mode: category === "level" ? "member" : autoCompanion ? "companion" : "",
           playerId: category === "level" ? Number(entry.player.id) : null,
           ownerId: entry.ownerPlayer?.id ? Number(entry.ownerPlayer.id) : null, ownerTouched: false, autoOwnerKey: "",
           companionGender: entry.gender || "不详",
