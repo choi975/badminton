@@ -11189,7 +11189,7 @@
       if (!player) return "";
       const candidate = normalizeAlias(removeChainAnnotations(value).replace(/[🌸🍀]/g, ""));
       const aliases = splitAliases(player.name)
-        .map((alias) => normalizeAlias(alias))
+        .map((alias) => normalizeAlias(removeChainAnnotations(alias).replace(/[🌸🍀]/g, "")))
         .filter(Boolean)
         .sort((a, b) => b.length - a.length);
       for (const alias of aliases) {

@@ -18,6 +18,7 @@ const players = [
   { id: 154, name: "威", level: "3.5级", gender: "男", affiliation: "特殊" },
   { id: 175, name: "球友甲，威", level: "2.5级", gender: "男", affiliation: "球友" },
   { id: 140, name: "顺景五金", level: "3级", gender: "男", affiliation: "球友" },
+  { id: 220, name: "球友乙（小乙）", level: "2级", gender: "男", affiliation: "球友" },
 ];
 const state = { players, plusOverrides: {}, chainEntries: [], readOnly: false, levelGroups: globalThis.BadmintonLevelGroups.normalize(null) };
 const names = ["parseChainLine", "parseSharedChainLevelPrefix", "parsePlusEntryMetadata", "cleanChainLine", "findPlayerMatchForLine", "getPlayerById", "normalizePlayerId",
@@ -73,6 +74,11 @@ for (const guest of [numbered, plus]) {
 }
 assert.equal(roster(["球友甲"])[0].player.id, 175);
 assert.equal(roster(["威+1"])[0].ownerPlayer.id, 154);
+roster(["11、【L2.5】球友乙（小乙）1"]);
+const [annotatedGuest] = api.buildRosterReviewItems();
+assert.equal(annotatedGuest.mode, "companion");
+assert.equal(annotatedGuest.ownerId, 220);
+assert.equal(annotatedGuest.level, "2.5级");
 assert.equal(roster(["【2.5级】oi1"])[0].levelText, "2.5级", "Guest grade never comes from oi's profile");
 for (const [name, id] of [["Hx7", 4], ["1fan", 5]]) assert.equal(roster([name])[0].player.id, id, "Exact complete name beats numeric suffix");
 assert.equal(roster(["Hx71"])[0].clean, "Hx7+1");
