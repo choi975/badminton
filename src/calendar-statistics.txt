@@ -43,8 +43,17 @@
     return Array.from({ length: count }, (_, index) => addDays(last, -7 * (count - index - 1)));
   }
 
-  function recentWeekdayScope(day, before = today()) {
-    return { kind: "weekday", mode: "recent", weekday: day, dates: recentWeekdayDates(day, before) };
+  function recentWeekdayScope(day, sessions, before = today()) {
+    if (!Number.isInteger(day) || day < 0 || day > 6 || !validDate(before)) {
+      throw new RangeError("Invalid weekday statistics range");
+    }
+    // 同一天的多场球局共用一个日期，汇总时再取回当天所有场次。
+    const dates = normalizeDates(sessions.map(session => session.date))
+      .filter(date => date < before && weekday(date) === day);
+    return {
+      kind: "weekday", mode: "recent", weekday: day,
+      dates: dates.slice(-5), comparisonDates: dates.slice(-10, -5),
+    };
   }
 
   function selectionScope(selectedDates, year, month) {
@@ -57,12 +66,12 @@
     return { kind: "dates", dates };
   }
 
-  function navigate(scope, direction, before = today()) {
+  function navigate(scope, direction, sessions, before = today()) {
     if (direction !== -1 && direction !== 1) throw new RangeError("Navigation must move one period");
     if (scope.kind === "month") return monthScope(scope.year, scope.month + direction);
     if (scope.kind !== "weekday") return scope;
     const day = (scope.weekday + direction + 7) % 7;
-    if (scope.mode === "recent") return recentWeekdayScope(day, before);
+    if (scope.mode === "recent") return recentWeekdayScope(day, sessions, before);
     // Manual selections retain their exact Monday-Sunday weeks, including gaps.
     // Sunday -> Monday wraps within those same weeks rather than moving a week.
     const offset = (day + 6) % 7 - (scope.weekday + 6) % 7;
@@ -72,6 +81,7 @@
   function comparisonScope(scope) {
     if (scope.kind === "month") return monthScope(scope.year, scope.month - 1);
     if (scope.kind === "weekday") {
+      if (scope.mode === "recent") return { kind: "dates", dates: scope.comparisonDates };
       return { kind: "dates", dates: recentWeekdayDates(scope.weekday, scope.dates[0], scope.dates.length) };
     }
     const end = addDays(scope.dates[0], -1);
@@ -98,6 +108,7 @@
     const dateLabel = date => `${Number(date.slice(0, 4))}年${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
     if (scope.kind === "month") return `${scope.year}年${scope.month}月`;
     if (scope.kind === "range") return `${dateLabel(scope.start)}～${dateLabel(scope.end)}`;
+    if (!scope.dates.length) return "暂无订场记录";
     return scope.dates.map(dateLabel).join("、");
   }
 

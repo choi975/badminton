@@ -5040,13 +5040,13 @@
           </div>
         </div>
         <div id="calendarWeekdayRow" class="calendar-weekday-row" role="group" aria-label="按星期查看详细统计">
-          <button type="button" data-weekday="1" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周一的详细统计">周一</button>
-          <button type="button" data-weekday="2" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周二的详细统计">周二</button>
-          <button type="button" data-weekday="3" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周三的详细统计">周三</button>
-          <button type="button" data-weekday="4" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周四的详细统计">周四</button>
-          <button type="button" data-weekday="5" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周五的详细统计">周五</button>
-          <button type="button" data-weekday="6" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周六的详细统计">周六</button>
-          <button type="button" data-weekday="0" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看今天之前最近5个周日的详细统计">周日</button>
+          <button type="button" data-weekday="1" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周一的详细统计">周一</button>
+          <button type="button" data-weekday="2" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周二的详细统计">周二</button>
+          <button type="button" data-weekday="3" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周三的详细统计">周三</button>
+          <button type="button" data-weekday="4" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周四的详细统计">周四</button>
+          <button type="button" data-weekday="5" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周五的详细统计">周五</button>
+          <button type="button" data-weekday="6" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周六的详细统计">周六</button>
+          <button type="button" data-weekday="0" aria-haspopup="dialog" aria-controls="calendarDetailModal" title="查看最近5个有数据的周日的详细统计">周日</button>
         </div>
         <div id="calendarScroll" class="calendar-scroll" tabindex="0" aria-label="可上下滚动的订场日历">
           <div id="calendarGrid" class="calendar-continuous-grid"></div>
@@ -8259,7 +8259,7 @@
     }
 
     function openCalendarWeekdayDetail(weekday) {
-      openCalendarDetailModal(null, null, CalendarStatistics.recentWeekdayScope(weekday));
+      openCalendarDetailModal(null, null, CalendarStatistics.recentWeekdayScope(weekday, state.sessions));
     }
 
     function openCalendarDetailModal(_sessions, _title, scope = null) {
@@ -8273,7 +8273,7 @@
 
     function shiftCalendarDetail(direction) {
       if (!state.calendarDetailScope) return;
-      state.calendarDetailScope = CalendarStatistics.navigate(state.calendarDetailScope, direction);
+      state.calendarDetailScope = CalendarStatistics.navigate(state.calendarDetailScope, direction, state.sessions);
       renderCalendarDetailStatistics();
     }
 
@@ -8285,7 +8285,7 @@
       for (const [button, direction] of [[els.calendarDetailPrevBtn, -1], [els.calendarDetailNextBtn, 1]]) {
         button.hidden = scope.kind !== "month" && scope.kind !== "weekday";
         if (button.hidden) continue;
-        const target = CalendarStatistics.navigate(scope, direction);
+        const target = CalendarStatistics.navigate(scope, direction, state.sessions);
         const label = scope.kind === "month"
           ? (direction < 0 ? "上" : "下") + "个月：" + CalendarStatistics.describe(target)
           : "查看" + CalendarStatistics.label(target) + "的详细统计";

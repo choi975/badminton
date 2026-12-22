@@ -25,14 +25,17 @@ assert.equal(core.recentWeekdayDates(3, "2026-11-11").at(-1), "2026-11-04");
 assert.equal(core.recentWeekdayDates(3, "2026-11-12").at(-1), "2026-11-11", "completed days this week become eligible the next day");
 assert.equal(core.recentWeekdayDates(2, "2026-11-11").at(-1), today);
 
-const recentMonday = core.recentWeekdayScope(1, today);
-const recentTuesday = core.navigate(recentMonday, 1, today);
-assert.deepEqual(recentTuesday.dates, tuesdayDates, "recent-mode navigation recomputes before-today dates, not Monday + one day");
-assert.deepEqual(core.navigate(recentTuesday, -1, today), recentMonday);
-assert.equal(core.navigate(recentMonday, -1, today).weekday, 0);
-assert.equal(core.navigate(core.recentWeekdayScope(0, today), 1, today).weekday, 1);
-assert.deepEqual(core.comparisonScope(recentMonday).dates, ["2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05"]);
-assert.deepEqual(core.comparisonScope(recentTuesday).dates, ["2026-09-01", "2026-09-08", "2026-09-15", "2026-09-22", "2026-09-29"]);
+const history = [...mondayDates, "2026-08-04", "2026-08-18", "2026-09-01", "2026-09-08",
+  "2026-10-06", "2026-10-06", "2026-11-03", today, "2026-11-17"].reverse().map(date => ({ date }));
+const recentMonday = core.recentWeekdayScope(1, history, today);
+const recentTuesday = core.navigate(recentMonday, 1, history, today);
+assert.deepEqual(recentTuesday.dates, ["2026-08-18", "2026-09-01", "2026-09-08", "2026-10-06", "2026-11-03"]);
+assert.deepEqual(core.comparisonScope(recentTuesday).dates, ["2026-08-04"]);
+assert.deepEqual(core.navigate(recentTuesday, -1, history, today), recentMonday);
+const emptySunday = core.navigate(recentMonday, -1, history, today);
+assert.equal(emptySunday.weekday, 0);
+assert.deepEqual(emptySunday.dates, []);
+assert.deepEqual(core.navigate(emptySunday, 1, history, today), recentMonday);
 
 const selected = ["2026-11-04", "2026-10-21", "2026-10-28", "2026-10-21"];
 const manual = core.selectionScope(selected, 2026, 11);
@@ -70,7 +73,7 @@ const sessions = [
 ];
 const before = structuredClone(sessions);
 assert.deepEqual(core.sessionsForScope(sessions, recentMonday).map(s => s.id), [1, 2, 3, 4, 5, 6], "count all sessions on selected dates, including holidays and same-day games");
-assert.deepEqual(core.sessionsForScope(sessions, core.comparisonScope(recentMonday)).map(s => s.id), [9, 11], "same-weekday comparison excludes intervening dates");
+assert.deepEqual(core.sessionsForScope(sessions, core.comparisonScope(core.recentWeekdayScope(1, sessions, today))).map(s => s.id), [9, 11], "same-weekday comparison excludes intervening dates");
 assert.deepEqual(core.sessionsForScope(sessions, month).map(s => s.id), [4, 5, 6, 7, 8], "monthly views retain existing full-month semantics");
 assert.deepEqual(core.sessionsForScope(sessions, core.monthScope(2028, 2)).map(s => s.id), [12]);
 assert.deepEqual(sessions, before);
@@ -92,7 +95,10 @@ const state = { calendar: { year: 2026, month: 11, selectedDates: [...manual.dat
   calendarDetailScope: null, calendarDetailEntries: [], calendarDetailSort: { key: "playCount", dir: "asc" },
   calendarDetailColumnOrder: ["weekdays", "name", "playCount"] };
 const untouchedCalendar = structuredClone(state.calendar), untouchedSessions = structuredClone(state.sessions);
-const fixedClock = { ...core, recentWeekdayScope: day => core.recentWeekdayScope(day, today), navigate: (scope, direction) => core.navigate(scope, direction, today) };
+const fixedClock = { ...core,
+  recentWeekdayScope: (day, rows) => core.recentWeekdayScope(day, rows, today),
+  navigate: (scope, direction, rows) => core.navigate(scope, direction, rows, today),
+};
 let opens = 0, renders = 0;
 const ui = loadPaymentFunctions(["openCalendarMonthDetail", "openCalendarWeekdayDetail", "openCalendarDetailModal",
   "shiftCalendarDetail", "renderCalendarDetailPeriod", "renderCalendarDetailStatistics",
@@ -125,9 +131,12 @@ assert.equal(state.calendarDetailEntries[0].playCount, 6);
 assert.equal(state.calendarDetailEntries[0].previousPlayCount, 2, "previous counts come only from the previous five Mondays");
 assert.deepEqual(Object.values(state.calendarDetailEntries[0].weekdays), [0, 6, 0, 0, 0, 0, 0]);
 ui.shiftCalendarDetail(1);
-assert.deepEqual(state.calendarDetailScope.dates, tuesdayDates);
+assert.deepEqual(state.calendarDetailScope.dates, ["2026-09-08"]);
 assert.equal(els.calendarDetailPeriodLabel.textContent, "周二");
-assert.equal(state.calendarDetailSessions.length, 0, "today's Tuesday record is excluded");
+assert.deepEqual(state.calendarDetailSessions.map(session => session.id), [10]);
+ui.shiftCalendarDetail(1);
+assert.equal(state.calendarDetailEntries.length, 0);
+assert.ok(els.calendarDetailPeriodLabel.title.includes("暂无订场记录"));
 ui.openCalendarDetailModal([], "选中 3 天");
 assert.equal(els.calendarDetailPeriodLabel.textContent, "周三");
 assert.deepEqual(state.calendarDetailScope.dates, manual.dates);
