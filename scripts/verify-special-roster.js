@@ -143,10 +143,11 @@ assert.equal(parse("1、【9级】Ni 姐姐").gender,"男","No flower means male
 assert.equal(parse("1、【9级】困+1中手🌸").levelText,"9级","Explicit bracket grade is authoritative for this activity");
 assert.equal(parse("1、【9级】困1🌸").levelText,"9级","A numbered guest retains its own grade");
 assert.equal(parse("1、【9级】困1🌸").player,null);
-assert.equal(parse("1. 陌生人").gender,"不详","Ordinary rosters retain existing gender detection");
+assert.equal(parse("1. 陌生人").gender,"男","No flower means male");
 assert.equal(parse("1. Ni 姐姐").gender,"女");
 assert.equal(parse("1. 困+1中手").levelText,"3级");
-assert.equal(parse("1. 困+1中手").gender,"不详");
+assert.equal(parse("1. 困+1中手").gender,"男");
+assert.equal(parse("1. 困+1中手🌸").gender,"女");
 const preserved=api.parseChainLine("1、【9级】困",0,aliasIndex,"saved",{preserveSnapshot:true,playerId:1,levelText:"3级",gender:"女"});
 assert.equal(preserved.levelText,"3级","Historical snapshot overrides stay authoritative");
 assert.equal(preserved.gender,"女");

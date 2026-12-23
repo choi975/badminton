@@ -61,7 +61,20 @@ roster(["8、【L2.5】威", "12、【L2.0】顺景五金2🌸", "【L2.0】顺�
 const [wei, numbered, plus, unknown] = api.buildRosterReviewItems();
 assert.equal(wei.category, "level");
 assert.equal(wei.playerId, 154);
-assert.equal(unknown.mode, "");
+assert.equal(unknown.mode, "alias");
+assert.equal(unknown.gender, "女");
+const unknownMarkup = reviewRowMarkup(unknown);
+assert.doesNotMatch(unknownMarkup, /请选择处理方式/);
+assert.doesNotMatch(unknownMarkup, /已有成员，仅本次关联/);
+assert.match(unknownMarkup, /<option value="alias"[^>]*>已有成员的新外号<\/option>/);
+assert.match(unknownMarkup, /<option value="new"[^>]*>新成员<\/option>/);
+assert.match(unknownMarkup, /<option value="companion"[^>]*>随行人员<\/option>/);
+assert.doesNotMatch(unknownMarkup, /memberSearch|搜索成员 \/ 外号|随行人员性别|companionGender/);
+assert.match(unknownMarkup, /role="combobox"/);
+assert.match(unknownMarkup, /实际参加的成员/);
+const guestMarkup = reviewRowMarkup(numbered);
+assert.match(guestMarkup, /由哪位成员带来？/);
+assert.doesNotMatch(guestMarkup, /由哪位成员带来、代付？|随行人员性别|companionGender/);
 for (const guest of [numbered, plus]) {
   const guestPlan = api.buildRosterReviewPlan([guest]);
   assert.equal(guestPlan.errors.size, 0);
@@ -141,11 +154,16 @@ newItems[0].mode = "new";
 assert.ok(reviewRowMarkup(newItems[0]).includes(api.escapeHtml(rawNotes)), "Returning to a new-member draft restores its notes");
 roster(["陌生成员"]);
 item = api.buildRosterReviewItems()[0];
-assert.equal(api.buildRosterReviewPlan([item]).errors.size, 1, "Unknown names require an explicit identity decision");
+assert.equal(item.mode, "alias");
+assert.equal(api.buildRosterReviewPlan([item]).errors.size, 1, "Unknown names require selecting an existing member or another action");
 item.mode = "companion"; item.ownerId = 1;
 assert.equal(api.buildRosterReviewPlan([item]).creates.length, 0, "A confirmed registered member's guest needs no new profile");
 assert.equal(api.buildRosterReviewPlan([item]).errors.size, 0);
-assert.equal(api.buildRosterReviewPlan([item]).resolutions[0].gender,"不详","Identity confirmation does not guess a guest gender");
+assert.equal(api.buildRosterReviewPlan([item]).resolutions[0].gender,"男","Companions without 🌸 default to male");
+roster(["陌生成员🌸"]);
+item = api.buildRosterReviewItems()[0];
+item.mode = "companion"; item.ownerId = 1;
+assert.equal(api.buildRosterReviewPlan([item]).resolutions[0].gender,"女","Companions with 🌸 are female");
 roster(["choi", "choi"], {"row-1": {levelText:"3.5级",reviewResolution:{kind:"member",playerId:1,ownerPlayerId:1,sourceLevel:null,databaseLevel:"3.5级",levelText:"3.5级",gender:"男"}}});
 assert.equal(state.chainEntries[1].clean,"oi","Resolved repeated-name registrations display the actual participant");
 assert.equal(state.chainEntries[1].ownerPlayerId,1);
@@ -178,7 +196,7 @@ assert.equal(result.groups.special[0].guestCount, 0);
 assert.equal(result.groups.friends[0].playerId, 1);
 assert.equal(result.groups.friends[0].slots, 1, "oi is not charged for choi");
 
-// Unknown names can identify an existing member without becoming a permanent alias.
+// Confirming a companion/proxy entry as an existing member resolves identity without writing profiles.
 function reviewRowMarkup(item) {
   const row = { innerHTML: "", querySelectorAll: () => [] };
   api.renderRosterReviewRow(row, item);
@@ -189,18 +207,22 @@ const confirmEnd = html.indexOf("\n    }", confirmStart);
 assert.ok(confirmStart >= 0 && confirmEnd > confirmStart, "Production confirmation function");
 const confirmSource = html.slice(confirmStart, confirmEnd + 6);
 const profilesBeforeOnce = JSON.stringify(players);
-const jokeLine = "1、【2.5级】神秘嘉宾1号";
+const proxyLine = "1、【2.5级】oi1";
 for (const readOnly of [false, true]) {
   state.readOnly = readOnly;
-  roster([jokeLine]);
+  roster(["神秘嘉宾1号"]);
+  const unknownItem = api.buildRosterReviewItems()[0];
+  assert.equal(unknownItem.category, "unknown");
+  assert.equal(unknownItem.mode, readOnly ? "companion" : "alias");
+  assert.doesNotMatch(reviewRowMarkup(unknownItem), /请选择处理方式|已有成员，仅本次关联/);
+  roster([proxyLine]);
   item = api.buildRosterReviewItems()[0];
-  assert.equal(item.category, "unknown");
-  assert.match(reviewRowMarkup(item), /<option value="member">已有成员，仅本次关联（不保存外号）<\/option>/,
-    "One-time association must also be enabled in the read-only backup");
+  assert.equal(item.category, "companion");
   item.mode = "member";
+  item.playerId = null;
+  item.profile = null;
   assert.match(api.buildRosterReviewPlan([item]).errors.get(item.key), /请选择实际参加的已有成员/);
   member(item, 2);
-  assert.match(reviewRowMarkup(item), /不保存为外号；下次活动仍需确认/);
   assert.doesNotMatch(reviewRowMarkup(item), /data-review-field="alias"/);
   assert.doesNotMatch(reviewRowMarkup(item), /data-review-field="notes"/, "Associating an existing member must not edit its notes");
   plan = api.buildRosterReviewPlan([item]);
@@ -210,37 +232,35 @@ for (const readOnly of [false, true]) {
   assert.equal(plan.resolutions[0].kind, "member");
   assert.equal(plan.resolutions[0].playerId, 2);
   const controls = [{ disabled: false }];
-  const elements = { chainInput: { value: jokeLine }, rosterReviewConfirmBtn: { disabled: false }, rosterReviewMessage: {} };
+  const elements = { chainInput: { value: proxyLine }, rosterReviewConfirmBtn: { disabled: false }, rosterReviewMessage: {} };
   const fakeDocument = { getElementById: () => ({ querySelectorAll: () => controls }) };
   let profileWrites = 0, paymentsOpened = 0;
   const confirm = new Function("state", "els", "document", "buildRosterReviewPlan", "getPlayerById", "api", "closeModal", "processChain", "scheduleGroupAttemptSnapshot", "openPaymentModal", "renderRosterReviewRow", "materializeRosterReviewResolutions",
     confirmSource + "\nreturn confirmRosterReview;")(state, elements, fakeDocument, api.buildRosterReviewPlan, api.getPlayerById,
     async () => { profileWrites++; throw new Error("Unexpected member-profile write"); },
-    () => {}, () => roster([jokeLine], state.plusOverrides), () => {}, () => { paymentsOpened++; }, () => {}, api.materializeRosterReviewResolutions);
-  state.rosterReview = { items: [item], input: jokeLine, overrides: JSON.stringify(state.plusOverrides), requestId: "", payload: "" };
+    () => {}, () => roster([proxyLine], state.plusOverrides), () => {}, () => { paymentsOpened++; }, () => {}, api.materializeRosterReviewResolutions);
+  state.rosterReview = { items: [item], input: proxyLine, overrides: JSON.stringify(state.plusOverrides), requestId: "", payload: "" };
   await confirm();
   assert.equal(profileWrites, 0, "Actual confirmation must not call the profile API");
   assert.equal(paymentsOpened, 1);
   assert.equal(controls[0].disabled, false);
   const onceEntry = state.chainEntries[0];
-  assert.equal(onceEntry.raw, jokeLine, "Original joke nickname remains in this roster's source record");
+  assert.equal(onceEntry.raw, proxyLine, "Original registration remains in this roster's source record");
   assert.equal(onceEntry.clean, "choi", "Resolved roster uses the actual member's canonical name");
   assert.equal(onceEntry.player.id, 2);
   assert.equal(onceEntry.ownerPlayerId, 2);
   assert.equal(onceEntry.isCompanion, false);
   const oncePayment = payments.calculatePayment(state.chainEntries, 70, 5, 1, { mode: "discount", amount: 3.5 });
-  assert.equal(oncePayment.groups.special[0].name, "choi", "Payment must not show the joke nickname");
+  assert.equal(oncePayment.groups.special[0].name, "choi", "Payment must use the canonical member name");
   assert.equal(oncePayment.groups.special[0].playerId, 2);
   assert.equal(oncePayment.groups.special[0].guestCount, 0);
   const onceAttendance = api.projectSessionParticipants([{ playerId: 2, playerName: onceEntry.clean, ownerPlayerId: 2, ownerName: onceEntry.ownerName, isCompanion: false, slots: 1, plusCount: 0, amount: 75 }]);
   assert.equal(onceAttendance[0].ownerPresent, true);
   assert.equal(onceAttendance[0].guestCount, 0);
-  assert.equal(api.buildRosterReviewItems().length, 0, "This roster reuses its accepted one-time decision");
-  assert.equal(api.findPlayerMatchForLine("神秘嘉宾1号", api.buildAliasIndex()).player, null, "The nickname is never added to the alias index");
+  assert.equal(api.buildRosterReviewItems().length, 0, "This roster reuses its accepted decision");
   assert.equal(JSON.stringify(players), profilesBeforeOnce);
-  roster([jokeLine]);
-  assert.equal(api.buildRosterReviewItems()[0].category, "unknown", "A fresh activity must confirm the joke nickname again");
 }
+const jokeLine = "1、【2.5级】神秘嘉宾1号";
 state.readOnly = false;
 roster(["【2.8级】临时玩笑昵称"]);
 item = member(api.buildRosterReviewItems()[0], 2);
@@ -300,6 +320,7 @@ assert.match(html, /#rosterReviewModal \{ z-index: 100; \}/);
 assert.match(html, /openIds.includes\("memberCreateModal"\) \|\| openIds.includes\("rosterReviewModal"\)/);
 
 // Verify the direct-save flow: confirm button is named "确认" and no longer opens paymentModal.
+assert.match(html, /<h2 id="rosterReviewTitle" class="modal-title">人员核对<\/h2>/);
 assert.match(html, /<button id="rosterReviewConfirmBtn" class="primary-btn" type="button">确认<\/button>/);
 assert.match(html, /<button id="paymentBtn" class="primary-btn" disabled>记录本次<\/button>/);
 const openPaymentStart = html.indexOf("    function openPaymentModal(");

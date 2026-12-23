@@ -1964,6 +1964,20 @@
     .roster-review-field input, .roster-review-field select, .roster-review-field textarea { width: 100%; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--text); padding: 7px 10px; font-size: 16px; }
     .roster-review-field textarea { display: block; min-height: 84px; resize: vertical; line-height: 1.5; }
     .roster-review-field input::placeholder, .roster-review-field textarea::placeholder { color: var(--muted); }
+    #rosterReviewList { padding-bottom: 12px; }
+    .roster-review-combobox { position: relative; min-width: 0; }
+    .roster-review-combobox input { padding-right: 36px; text-overflow: ellipsis; }
+    .roster-review-combobox-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 34px; border: 0; border-radius: 0 5px 5px 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; display: grid; place-items: center; padding: 0; }
+    .roster-review-combobox-toggle:hover:not(:disabled) { color: var(--text); background: var(--panel-soft); }
+    .roster-review-combobox-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
+    .roster-review-combobox-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 240px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 4px; }
+    .roster-review-combobox-menu.is-dropup { top: auto; bottom: calc(100% + 4px); }
+    .roster-review-combobox-menu[hidden] { display: none; }
+    .roster-review-combobox-option { display: block; width: 100%; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; padding: 8px 10px; font-size: 14px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+    .roster-review-combobox-option:hover:not(:disabled), .roster-review-combobox-option.is-active:not(:disabled) { background: var(--panel-soft); }
+    .roster-review-combobox-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+    .roster-review-combobox-option:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.65; }
+    .roster-review-combobox-empty { padding: 8px 10px; color: var(--muted); font-size: 14px; }
     .roster-review-profile { margin: 14px 0 8px; line-height: 1.6; }
     .roster-review-profile span, .roster-review-grade-source, .roster-review-note { color: var(--muted); }
     .roster-review-grade-source { margin: 14px 0 8px; line-height: 1.5; font-variant-numeric: tabular-nums; }
@@ -4947,12 +4961,12 @@
   <div id="rosterReviewModal" class="modal-backdrop">
     <div class="modal roster-review-dialog" role="dialog" aria-modal="true" aria-labelledby="rosterReviewTitle" aria-describedby="rosterReviewSummary">
       <div class="modal-header">
-        <h2 id="rosterReviewTitle" class="modal-title">保存前人员核对</h2>
+        <h2 id="rosterReviewTitle" class="modal-title">人员核对</h2>
         <button class="modal-close-btn" type="button" data-close="rosterReviewModal" aria-label="关闭人员核对" title="关闭">×</button>
       </div>
       <div class="modal-body">
         <p id="rosterReviewSummary" class="roster-review-summary" aria-live="polite"></p>
-        <p id="rosterReviewReadOnly" class="roster-review-message roster-review-readonly" hidden>当前为只读备用版。可以仅本次关联已有成员、核对代报名和随行人员；新建成员、添加外号或更新等级，请在 <a href="https://badminton.choi975.workers.dev/" target="_blank" rel="noopener">Cloudflare 管理版</a> 完成。</p>
+        <p id="rosterReviewReadOnly" class="roster-review-message roster-review-readonly" hidden>当前为只读备用版。可以核对代报名和随行人员；新建成员、添加外号或更新等级，请在 <a href="https://badminton.choi975.workers.dev/" target="_blank" rel="noopener">Cloudflare 管理版</a> 完成。</p>
         <div id="rosterReviewList"></div>
         <p id="rosterReviewMessage" class="roster-review-message" role="status" aria-live="polite" hidden></p>
       </div>
@@ -10924,10 +10938,10 @@
           entry.plusEntry = true;
           entry.detectedLevelText = entry.sourceLevel || "不详";
           entry.detectedLevelGroupLabel = getLevelGroupLabel(entry.detectedLevelText);
-          entry.detectedGender = entry.sharedRoster ? entry.detectedGender : "不详";
+          entry.detectedGender = entry.sharedRoster ? entry.detectedGender : (entry.clean.includes("🌸") ? "女" : "男");
           entry.levelText = override?.levelText || entry.sourceLevel || "不详";
           entry.levelGroupLabel = getLevelGroupLabel(entry.levelText);
-          entry.gender = entry.sharedRoster && !entry.preservedSnapshot ? entry.detectedGender : (override?.gender || "不详");
+          entry.gender = entry.sharedRoster && !entry.preservedSnapshot ? entry.detectedGender : (override?.gender && override.gender !== "不详" ? override.gender : entry.detectedGender);
           entry.isFemale = entry.gender === "女";
           entry.sortRank = levelRank(entry.levelText);
         });
@@ -11033,8 +11047,8 @@
       const levelEditable = plusEntry || !player || knownLevel === "不详";
       const levelText = (preservedSnapshot || levelEditable || levelReviewValid) && override?.levelText ? override.levelText : detectedLevelText;
       const detectedGender = sharedRoster ? (playerText.includes("🌸") ? "女" : "男")
-        : plusEntry ? (plusMetadata.isFemale ? "女" : "不详")
-        : (playerText.includes("🌸") ? "女" : player?.gender === "女" ? "女" : player?.gender === "男" ? "男" : "不详");
+        : plusEntry ? (plusMetadata.isFemale ? "女" : "男")
+        : (playerText.includes("🌸") ? "女" : player?.gender === "女" ? "女" : "男");
       const overrideGender = preservedSnapshot || plusEntry || identityReviewed
         ? (typeof override?.gender === "string" ? override.gender : typeof override?.isFemale === "boolean" ? (override.isFemale ? "女" : "男") : null)
         : null;
@@ -11123,13 +11137,7 @@
       femaleButton.setAttribute("aria-pressed", String(entry.gender === "女"));
       femaleButton.addEventListener("click", () => setInlinePlusGender(entry.overrideKey, "女"));
 
-      const unknownButton = document.createElement("button");
-      unknownButton.type = "button";
-      unknownButton.textContent = "性别不详";
-      unknownButton.classList.toggle("active", entry.gender === "不详");
-      unknownButton.setAttribute("aria-pressed", String(entry.gender === "不详"));
-      unknownButton.addEventListener("click", () => setInlinePlusGender(entry.overrideKey, "不详"));
-      genderChoice.append(maleButton, femaleButton, unknownButton);
+      genderChoice.append(maleButton, femaleButton);
 
       const levelSelect = document.createElement("select");
       levelSelect.className = "inline-level-select";
@@ -11858,16 +11866,19 @@
         const category = identity ? (entry.plusEntry ? "companion" : entry.ownerIssue?.type === "ambiguous" ? "ambiguous" : "unknown") : "level";
         const hint = entry.sourceLevel && entry.sourceLevel !== "不详" ? entry.sourceLevel
           : entry.levelText !== "不详" ? entry.levelText : "";
-        const autoCompanion = entry.sourcePlusEntry && entry.ownerPlayer?.id && !entry.ownerIssue;
+        const defaultMode = category === "level" ? "member"
+          : category === "companion" ? "companion"
+          : category === "ambiguous" ? "member"
+          : state.readOnly ? "companion" : "alias";
+        const resolvedGender = entry.clean.includes("🌸") || entry.gender === "女" ? "女" : "男";
         return [{ key: "entry-" + entry.index, entry, category,
-          mode: category === "level" ? "member" : autoCompanion ? "companion" : "",
+          mode: defaultMode, modeTouched: false,
           playerId: category === "level" ? Number(entry.player.id) : null,
           ownerId: entry.ownerPlayer?.id ? Number(entry.ownerPlayer.id) : null, ownerTouched: false, autoOwnerKey: "",
-          companionGender: entry.gender || "不详",
           profile: category === "level" ? { ...entry.player } : null,
           name: category === "unknown" ? entry.clean.replace(/🌸/g, "").trim() : "",
           alias: entry.clean.replace(/🌸/g, "").trim(), memberSearch: "", hint,
-          level: hint || "不详", levelTouched: false, gender: entry.gender === "女" ? "女" : "男",
+          level: hint || "不详", levelTouched: false, gender: resolvedGender,
           affiliation: "球友", notes: "", update: "", error: "" }];
       });
     }
@@ -11915,8 +11926,10 @@
       const changed = new Set();
       const pending = rosterReviewPendingMembers(items);
       items.forEach(item => {
+        const canAutoMode = !item.mode || item.mode === "companion"
+          || (item.category === "unknown" && item.mode === "alias" && !item.playerId && !item.modeTouched);
         if (!["unknown", "companion"].includes(item.category) || item.entry.player || item.entry.ownerPlayer
-          || item.entry.ownerIssue?.type === "ambiguous" || (item.mode && item.mode !== "companion")
+          || item.entry.ownerIssue?.type === "ambiguous" || !canAutoMode
           || item.ownerTouched || (item.ownerId && !item.autoOwnerKey)) return;
         // A removed draft remains visibly invalid; never silently transfer its guests to someone else.
         if (item.autoOwnerKey && !pending.some(member => member.key === item.autoOwnerKey)) return;
@@ -11975,17 +11988,30 @@
       let fields = "";
       if (item.category !== "level") {
         const choices = item.category === "companion"
-          ? [["", "请选择处理方式"], ["member", "已有成员，由他人代报名"], ["companion", "随行人员（不入库）"], ["new", "新成员，加入数据库", state.readOnly]]
-          : item.category === "ambiguous" ? [["", "请选择处理方式"], ["member", "确认实际参加的已有成员"], ["companion", "随行人员（不入库）"]]
-          : [["", "请选择处理方式"], ["member", "已有成员，仅本次关联（不保存外号）"], ["alias", "已有成员的新外号", state.readOnly], ["new", "新成员，加入数据库", state.readOnly], ["companion", "随行人员（不入库）"]];
+          ? [["companion", "随行人员"], ["member", "已有成员，由他人代报名"], ["new", "新成员", state.readOnly]]
+          : item.category === "ambiguous" ? [["member", "确认实际参加的已有成员"], ["companion", "随行人员"]]
+          : [["alias", "已有成员的新外号", state.readOnly], ["new", "新成员", state.readOnly], ["companion", "随行人员"]];
         fields += select("mode", "这条报名是谁？", choices);
       }
       const memberField = item.mode === "companion" ? "ownerId" : "playerId";
+      const renderMemberCombobox = () => {
+        const allOptions = rosterReviewMemberOptions(item, memberField);
+        const currentValue = item[memberField] == null ? "" : String(item[memberField]);
+        const selectedOption = currentValue ? allOptions.find(([key]) => String(key) === currentValue) : null;
+        const selectedLabel = selectedOption ? selectedOption[1] : "";
+        const label = item.mode === "companion" ? "由哪位成员带来？" : "实际参加的成员";
+        const placeholder = "可输入成员/外号搜索，或点击下拉选择";
+        const listId = `review-${item.key}-${memberField}-list`;
+        return rosterReviewField(item, memberField, label,
+          `<div class="roster-review-combobox" data-review-combobox="${memberField}">
+            <input id="review-${item.key}-${memberField}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" data-review-field="${memberField}" data-review-combobox-input="true" value="${escapeHtml(selectedLabel)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
+            <button type="button" class="roster-review-combobox-toggle" tabindex="-1" aria-label="展开成员列表">▾</button>
+            <div id="${listId}" class="roster-review-combobox-menu" role="listbox" hidden></div>
+          </div>`);
+      };
       if (["alias", "member", "companion"].includes(item.mode) && item.category !== "level") {
-        fields += input("memberSearch", "搜索成员 / 外号", item.mode === "companion" ? "可搜索已有成员或本次新成员" : "可输入任何已有外号");
-        fields += select(memberField, item.mode === "companion" ? "由哪位成员带来、代付？" : "实际参加的成员", rosterReviewMemberOptions(item, memberField));
+        fields += renderMemberCombobox();
       }
-      if (item.mode === "companion") fields += select("companionGender", "随行人员性别", [["不详", "性别不详"], ["男", "男"], ["女", "女"]]);
       if (item.mode === "alias") fields += input("alias", "加入该成员档案的外号", "保留本次报名使用的名字");
       if (item.mode === "new") {
         fields += input("name", "新成员名字", item.category === "companion" ? "请填写实际名字，不使用 +1 编号" : "填写成员名字");
@@ -12014,27 +12040,199 @@
         if (item.mode === "companion") {
           const ownerNote = pendingOwner ? `带来者：${firstName(pendingOwner.name)}（本次待新增）。确认时一并新增并绑定。` : "";
           const suggested = item.autoOwnerKey && !item.ownerTouched && pendingOwner ? "已根据报名预选，可更改带来者或处理方式。" : "";
-          grade += `<p class="roster-review-note">${escapeHtml(ownerNote + suggested)}随行人员的性别、等级独立填写；费用与带人次数归带来者，随行人员不增加成员档案。</p>`;
+          grade += `<p class="roster-review-note">${escapeHtml(ownerNote + suggested)}随行人员带 🌸 为女，否则为男，等级独立填写；带人次数归带来者，随行人员不增加成员档案。</p>`;
         }
         if (item.mode === "member" && item.category === "companion") grade += `<p class="roster-review-note">收款、出勤都归实际参加者，不计入代报名者的带人次数。</p>`;
-        if (item.mode === "member" && item.category === "unknown") grade += `<p class="roster-review-note">仅关联本次报名：收款、出勤归所选成员，收款名单使用数据库名字。原报名名保留，不保存为外号；下次活动仍需确认。</p>`;
         if (item.mode === "new" && item.category === "unknown") grade += `<p class="roster-review-note">如果修改了名字，原报名名也会作为外号保留。</p>`;
       }
       row.innerHTML = `<div class="roster-review-row-heading"><h3>第 ${entry.index + 1} 行 · ${escapeHtml(entry.clean)}</h3><span>${labels[item.category]}</span></div>
         <p class="roster-review-raw">${escapeHtml(entry.raw)}</p><div class="roster-review-fields">${fields}</div>${profile}${grade}
         <p class="roster-review-error" role="alert"${reviewError ? "" : " hidden"}>${escapeHtml(reviewError)}</p>`;
-      row.querySelectorAll("[data-review-field]").forEach((control) => {
+      row.querySelectorAll("[data-review-combobox]").forEach((combo) => {
+        const field = combo.dataset.reviewCombobox;
+        const inputEl = combo.querySelector("[data-review-combobox-input]");
+        const toggleBtn = combo.querySelector(".roster-review-combobox-toggle");
+        const menuEl = combo.querySelector(".roster-review-combobox-menu");
+        if (!inputEl || !menuEl) return;
+        let activeIndex = -1;
+        let clearedOnInput = false;
+        const getSelectedLabel = (queryValue = "") => {
+          const prevSearch = item.memberSearch;
+          item.memberSearch = queryValue;
+          const opts = rosterReviewMemberOptions(item, field);
+          item.memberSearch = prevSearch;
+          const current = item[field] == null ? "" : String(item[field]);
+          const found = current ? opts.find(([key]) => String(key) === current) : null;
+          return found ? found[1] : "";
+        };
+        const getVisibleOptions = () => rosterReviewMemberOptions(item, field).filter(([key]) => String(key) !== "");
+        const updateMenuPosition = () => {
+          if (typeof combo.getBoundingClientRect !== "function") return;
+          const rect = combo.getBoundingClientRect();
+          const container = combo.closest?.(".modal-body");
+          const containerBottom = container && typeof container.getBoundingClientRect === "function"
+            ? container.getBoundingClientRect().bottom
+            : (typeof window !== "undefined" ? window.innerHeight : 800);
+          const spaceBelow = containerBottom - rect.bottom;
+          const spaceAbove = rect.top - (container && typeof container.getBoundingClientRect === "function" ? container.getBoundingClientRect().top : 0);
+          menuEl.classList.toggle("is-dropup", spaceBelow < 220 && spaceAbove > spaceBelow);
+        };
+        const closeMenu = () => {
+          menuEl.hidden = true;
+          inputEl.setAttribute("aria-expanded", "false");
+          activeIndex = -1;
+        };
+        const syncActiveOption = () => {
+          const buttons = [...menuEl.querySelectorAll(".roster-review-combobox-option:not(:disabled)")];
+          buttons.forEach((btn, idx) => {
+            btn.classList.toggle("is-active", idx === activeIndex);
+            if (idx === activeIndex) btn.scrollIntoView?.({ block: "nearest" });
+          });
+        };
+        const renderMenu = () => {
+          const visible = getVisibleOptions();
+          const current = item[field] == null ? "" : String(item[field]);
+          if (!visible.length) {
+            menuEl.innerHTML = `<div class="roster-review-combobox-empty">没有匹配的成员</div>`;
+            activeIndex = -1;
+          } else {
+            menuEl.innerHTML = visible.map(([key, label, disabled], idx) =>
+              `<button type="button" role="option" class="roster-review-combobox-option" data-option-value="${escapeHtml(key)}" data-option-index="${idx}" aria-selected="${String(key) === current}"${disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`
+            ).join("");
+            const selectedIdx = [...menuEl.querySelectorAll(".roster-review-combobox-option:not(:disabled)")]
+              .findIndex((btn) => btn.dataset.optionValue === current);
+            activeIndex = selectedIdx >= 0 ? selectedIdx : 0;
+            syncActiveOption();
+          }
+          menuEl.querySelectorAll(".roster-review-combobox-option").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (btn.disabled) return;
+              selectOption(btn.dataset.optionValue);
+            });
+          });
+        };
+        const openMenu = (query = "") => {
+          item.memberSearch = query;
+          renderMenu();
+          updateMenuPosition();
+          menuEl.hidden = false;
+          inputEl.setAttribute("aria-expanded", "true");
+        };
+        const selectOption = (value) => {
+          item[field] = value;
+          item.memberSearch = "";
+          clearedOnInput = false;
+          if (field === "ownerId") { item.ownerTouched = true; item.autoOwnerKey = ""; }
+          if (field === "playerId") {
+            const member = getPlayerById(Number(item.playerId));
+            item.profile = member ? { ...member } : null;
+            item.update = "";
+            if (!item.levelTouched) item.level = item.hint || member?.level || "不详";
+          }
+          item.error = "";
+          closeMenu();
+          renderRosterReviewRow(row, item);
+          const nextInput = row.querySelector(`[data-review-field="${field}"]`);
+          if (nextInput) {
+            nextInput.dataset.skipFocusOpen = "true";
+            nextInput.focus({ preventScroll: true });
+          }
+          updateRosterReviewSummary();
+        };
+        menuEl.addEventListener("mousedown", (event) => { event.preventDefault(); });
+        toggleBtn?.addEventListener("mousedown", (event) => { event.preventDefault(); });
+        toggleBtn?.addEventListener("click", () => {
+          if (toggleBtn.disabled || inputEl.disabled) return;
+          if (menuEl.hidden) {
+            openMenu("");
+            inputEl.focus({ preventScroll: true });
+          } else {
+            closeMenu();
+          }
+        });
+        inputEl.addEventListener("focus", () => {
+          if (inputEl.dataset.skipFocusOpen) {
+            delete inputEl.dataset.skipFocusOpen;
+            return;
+          }
+          if (inputEl.disabled) return;
+          if (inputEl.value && getSelectedLabel("") === inputEl.value) {
+            inputEl.select?.();
+          }
+          openMenu("");
+        });
+        inputEl.addEventListener("click", () => {
+          if (inputEl.disabled) return;
+          if (menuEl.hidden) openMenu("");
+        });
+        inputEl.addEventListener("input", () => {
+          item.error = "";
+          row.querySelector(".roster-review-error").hidden = true;
+          item.memberSearch = inputEl.value;
+          if (!inputEl.value.trim()) {
+            const hadSelection = item[field] != null && String(item[field]) !== "";
+            item[field] = null;
+            if (field === "ownerId") { item.ownerTouched = true; item.autoOwnerKey = ""; }
+            if (field === "playerId") {
+              item.profile = null;
+              item.update = "";
+              if (hadSelection) clearedOnInput = true;
+            }
+            updateRosterReviewSummary();
+          } else {
+            clearedOnInput = false;
+          }
+          renderMenu();
+          if (menuEl.hidden) {
+            updateMenuPosition();
+            menuEl.hidden = false;
+            inputEl.setAttribute("aria-expanded", "true");
+          }
+        });
+        inputEl.addEventListener("keydown", (event) => {
+          const enabledButtons = [...menuEl.querySelectorAll(".roster-review-combobox-option:not(:disabled)")];
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (menuEl.hidden) {
+              openMenu("");
+              return;
+            }
+            if (!enabledButtons.length) return;
+            const delta = event.key === "ArrowDown" ? 1 : -1;
+            activeIndex = (activeIndex + delta + enabledButtons.length) % enabledButtons.length;
+            syncActiveOption();
+          } else if (event.key === "Enter" && !menuEl.hidden) {
+            event.preventDefault();
+            const target = enabledButtons[activeIndex] || (enabledButtons.length === 1 ? enabledButtons[0] : null);
+            if (target) selectOption(target.dataset.optionValue);
+          } else if (event.key === "Escape" && !menuEl.hidden) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+          }
+        });
+        inputEl.addEventListener("blur", () => {
+          closeMenu();
+          item.memberSearch = "";
+          if (clearedOnInput) {
+            clearedOnInput = false;
+            renderRosterReviewRow(row, item);
+            updateRosterReviewSummary();
+            return;
+          }
+          inputEl.value = getSelectedLabel("");
+        });
+      });
+      row.querySelectorAll("[data-review-field]:not([data-review-combobox-input])").forEach((control) => {
         const field = control.dataset.reviewField;
         control.addEventListener(control.tagName === "SELECT" ? "change" : "input", () => {
           item[field] = control.value;
           if (field === "ownerId") { item.ownerTouched = true; item.autoOwnerKey = ""; }
           item.error = "";
           row.querySelector(".roster-review-error").hidden = true;
-          if (field === "memberSearch") {
-            const memberSelect = row.querySelector(`[data-review-field="${memberField}"]`);
-            if (memberSelect) memberSelect.innerHTML = rosterReviewOptions(rosterReviewMemberOptions(item, memberField), item[memberField]);
-          } else if (["mode", "playerId", "ownerId", "level"].includes(field)) {
+          if (["mode", "playerId", "ownerId", "level"].includes(field)) {
             if (field === "mode") {
+              item.modeTouched = true;
               item.profile = null; item.playerId = null; item.update = ""; item.memberSearch = "";
               item.level = item.hint || "不详"; item.levelTouched = false;
             }
@@ -12097,8 +12295,7 @@
             if (!owner) { fail(item, "请选择负责这位随行人员的已有成员或本次待新增成员"); return; }
             resolution.ownerPlayerId = Number(owner.id);
           }
-          resolution.gender = item.companionGender ?? entry.gender ?? "不详";
-          if (!["男", "女", "不详"].includes(resolution.gender)) fail(item, "请选择有效的随行人员性别");
+          resolution.gender = entry.clean.includes("🌸") || entry.gender === "女" ? "女" : "男";
         } else if (item.mode === "new") {
           if (state.readOnly) { fail(item, "请在 Cloudflare 管理版创建成员"); return; }
           const name = String(item.name || "").trim(), owner = "new:" + item.key;
@@ -12188,7 +12385,7 @@
       }
       state.rosterReviewSaving = true;
       els.rosterReviewConfirmBtn.disabled = true;
-      document.getElementById("rosterReviewModal").querySelectorAll("[data-close], input, select, textarea").forEach((element) => { element.disabled = true; });
+      document.getElementById("rosterReviewModal").querySelectorAll("[data-close], input, select, textarea, .roster-review-combobox-toggle").forEach((element) => { element.disabled = true; });
       els.rosterReviewMessage.hidden = false;
       els.rosterReviewMessage.textContent = plan.updates.length || plan.creates.length ? "正在统一保存人员资料，请稍候…" : "正在应用核对结果…";
       try {
@@ -12240,7 +12437,7 @@
       } finally {
         state.rosterReviewSaving = false;
         els.rosterReviewConfirmBtn.disabled = false;
-        document.getElementById("rosterReviewModal").querySelectorAll("[data-close]").forEach((element) => { element.disabled = false; });
+        document.getElementById("rosterReviewModal").querySelectorAll("[data-close], .roster-review-combobox-toggle").forEach((element) => { element.disabled = false; });
         if (state.rosterReview) review.items.forEach((item) => renderRosterReviewRow(els.rosterReviewList.querySelector(`[data-review-key="${item.key}"]`), item));
       }
     }
