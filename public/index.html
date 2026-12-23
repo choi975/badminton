@@ -4692,7 +4692,7 @@
   </aside>
   <div class="nav-preview-main">
     <header class="nav-preview-header">
-      <div><h1 id="navPreviewTitle">接龙助手</h1><p id="navPreviewSubtitle">整理名单、计算费用并准备群收款</p></div>
+      <div><h1 id="navPreviewTitle">接龙助手</h1><p id="navPreviewSubtitle">整理名单、计算费用并记录订场</p></div>
       <div class="nav-preview-header-status"><span id="navPreviewHeaderStatus">预览模式</span></div>
     </header>
   <main class="app-shell">
@@ -4936,7 +4936,7 @@
               </div>
               <p id="paymentRuleHint" class="payment-rule-hint" aria-live="polite" hidden></p>
               <div id="shuttleTypeNotice" class="fee-notice" hidden></div>
-              <button id="paymentBtn" class="primary-btn" disabled>群收款</button>
+              <button id="paymentBtn" class="primary-btn" disabled>记录本次</button>
             </div>
           </aside>
         </div>
@@ -4947,7 +4947,7 @@
   <div id="rosterReviewModal" class="modal-backdrop">
     <div class="modal roster-review-dialog" role="dialog" aria-modal="true" aria-labelledby="rosterReviewTitle" aria-describedby="rosterReviewSummary">
       <div class="modal-header">
-        <h2 id="rosterReviewTitle" class="modal-title">收款前人员核对</h2>
+        <h2 id="rosterReviewTitle" class="modal-title">保存前人员核对</h2>
         <button class="modal-close-btn" type="button" data-close="rosterReviewModal" aria-label="关闭人员核对" title="关闭">×</button>
       </div>
       <div class="modal-body">
@@ -4958,7 +4958,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" data-close="rosterReviewModal">取消</button>
-        <button id="rosterReviewConfirmBtn" class="primary-btn" type="button">确认并进入群收款</button>
+        <button id="rosterReviewConfirmBtn" class="primary-btn" type="button">确认</button>
       </div>
     </div>
   </div>
@@ -6255,6 +6255,7 @@
       finishSessionSaveFollowups(error.data);
       state.pendingSessionEdit = { id: session.id, date: session.date, venue: session.venue, trainCourt: session.trainCourt, trainShuttle: session.trainShuttle, actualShuttleConfirmed: session.actualShuttleConfirmed };
       els.paymentRecordBtn.textContent = "保存修改";
+      if (els.paymentBtn) els.paymentBtn.textContent = "保存修改";
       setSync("上次记录已保存"); toast(error.message, 8000);
       return true;
     }
@@ -8376,7 +8377,7 @@
       }
       const record = state.currentPaymentRecord;
       if (!record) {
-        toast("没有可保存的群收款数据");
+        toast("没有可保存的订场数据");
         return;
       }
       if (!Number.isFinite(record.courtCount) || record.courtCount <= 0) {
@@ -8392,6 +8393,10 @@
       const editing = Boolean(pending?.id);
       state.sessionSaving = true;
       els.paymentRecordBtn.disabled = true;
+      if (els.paymentBtn) {
+        els.paymentBtn.disabled = true;
+        els.paymentBtn.textContent = editing ? "正在保存修改…" : "正在保存…";
+      }
       setSync(editing ? "正在保存修改" : "正在记录订场");
       try {
         const body = {
@@ -8438,6 +8443,11 @@
       } finally {
         state.sessionSaving = false;
         els.paymentRecordBtn.disabled = false;
+        if (els.paymentBtn) {
+          els.paymentBtn.textContent = state.pendingSessionEdit?.id ? "保存修改" : "记录本次";
+          if (typeof updatePaymentButton === "function") updatePaymentButton();
+          else els.paymentBtn.disabled = false;
+        }
       }
     }
 
@@ -11710,7 +11720,10 @@
     }
 
     function updatePaymentButton() {
-      if (state.chainDateChanging || !isPaymentRuleValid(state.paymentRule) || state.feeHoursValid === false || state.advancedRows?.shuttle?.some((row) => row.invalidCount || row.invalidPrice)) {
+      els.paymentBtn.textContent = state.sessionSaving
+        ? (state.pendingSessionEdit?.id ? "正在保存修改…" : "正在保存…")
+        : (state.pendingSessionEdit?.id ? "保存修改" : "记录本次");
+      if (state.sessionSaving || state.chainDateChanging || !isPaymentRuleValid(state.paymentRule) || state.feeHoursValid === false || state.advancedRows?.shuttle?.some((row) => row.invalidCount || row.invalidPrice)) {
         els.paymentBtn.disabled = true;
         return;
       }
@@ -12098,7 +12111,7 @@
         } else if (["alias", "member"].includes(item.mode)) {
           const player = getPlayerById(Number(item.playerId));
           if (!player || !item.profile) { fail(item, "请选择实际参加的已有成员"); return; }
-          if (!RosterReview.sameProfile(item.profile, player)) { fail(item, "该成员档案已变化，请关闭核对窗口后重新点击群收款"); return; }
+          if (!RosterReview.sameProfile(item.profile, player)) { fail(item, "该成员档案已变化，请关闭核对窗口后重新保存"); return; }
           const databaseLevel = RosterReview.normalizeLevel(player.level) || "不详";
           if ((databaseLevel === "不详" || item.level !== databaseLevel) && !["update", "keep"].includes(item.update)) fail(item, "请明确选择是否更新数据库等级");
           if (item.update === "update" && (state.readOnly || item.level === "不详")) fail(item, state.readOnly ? "只读版不能更新等级，请选否或打开管理版" : "更新等级时请选择一个数字等级");
@@ -12133,8 +12146,8 @@
       if (!state.rosterReview) return;
       const plan = buildRosterReviewPlan(state.rosterReview.items);
       const total = state.rosterReview.items.length;
-      els.rosterReviewSummary.textContent = `需要核对 ${total} 项，已完成 ${total - plan.errors.size} 项。确认后统一保存，再进入群收款。`;
-      els.rosterReviewConfirmBtn.textContent = plan.updates.length || plan.creates.length ? "确认并保存，进入群收款" : "确认并进入群收款";
+      els.rosterReviewSummary.textContent = `需要核对 ${total} 项，已完成 ${total - plan.errors.size} 项。确认后直接保存。`;
+      els.rosterReviewConfirmBtn.textContent = "确认";
     }
 
     function materializeRosterReviewResolutions(resolutions, createdPlayers, players = state.players) {
@@ -12160,7 +12173,7 @@
       if (!review || state.rosterReviewSaving) return;
       if (review.input !== els.chainInput.value || review.overrides !== JSON.stringify(state.plusOverrides)) {
         els.rosterReviewMessage.hidden = false;
-        els.rosterReviewMessage.textContent = "报名名单已变化，请关闭核对窗口后重新点击群收款。尚未保存任何修改。";
+        els.rosterReviewMessage.textContent = "报名名单已变化，请关闭核对窗口后重新保存。尚未保存任何修改。";
         return;
       }
       const plan = buildRosterReviewPlan(review.items);
@@ -12194,7 +12207,7 @@
           savedResolutions = materializeRosterReviewResolutions(plan.resolutions, []);
         }
         if (review.input !== els.chainInput.value || review.overrides !== JSON.stringify(state.plusOverrides)) {
-          els.rosterReviewMessage.textContent = "人员档案已保存，但报名名单刚刚发生变化。请关闭核对窗口后重新点击群收款。";
+          els.rosterReviewMessage.textContent = "人员档案已保存，但报名名单刚刚发生变化。请关闭核对窗口后重新保存。";
           return;
         }
         savedResolutions.forEach(({ overrideKey, ...saved }) => {
@@ -12210,7 +12223,7 @@
         openPaymentModal();
       } catch (error) {
         els.rosterReviewMessage.hidden = false;
-        els.rosterReviewMessage.textContent = `${error.message}。核对选择已保留，未进入群收款。`;
+        els.rosterReviewMessage.textContent = `${error.message}。核对选择已保留，尚未保存本次记录。`;
         if (error.status === 409) {
           try {
             const data = await api("/api/players");
@@ -12233,6 +12246,7 @@
     }
 
     function openPaymentModal() {
+      if (state.sessionSaving) return;
       if (!isPaymentRuleValid(state.paymentRule)) {
         toast("请在费用计算的高级设置中填写有效的群收款金额");
         return;
@@ -12357,7 +12371,7 @@
         players: buildSessionParticipants(state.chainEntries, result),
       };
       els.paymentRecordBtn.textContent = state.pendingSessionEdit?.id ? "保存修改" : "✚ 记录本次";
-      openModal("paymentModal");
+      return savePaymentRecordDirect();
     }
 
     function buildSessionParticipants(entries, payment) {
@@ -15237,7 +15251,7 @@
     // those existing screens are reached.
     (() => {
       const pageMeta = {
-        chain: ["接龙助手", "整理名单、计算费用并准备群收款"],
+        chain: ["接龙助手", "整理名单、计算费用并记录订场"],
         calendar: ["订场日历", ""],
         database: ["数据库", "管理成员资料、等级和历史统计"],
         "payment-settings": ["群收款设置", "入群序号与特殊成员"],

@@ -298,3 +298,28 @@ console.log("Roster review: standardized grades, exact numeric names, explicit i
 
 assert.match(html, /#rosterReviewModal \{ z-index: 100; \}/);
 assert.match(html, /openIds.includes\("memberCreateModal"\) \|\| openIds.includes\("rosterReviewModal"\)/);
+
+// Verify the direct-save flow: confirm button is named "确认" and no longer opens paymentModal.
+assert.match(html, /<button id="rosterReviewConfirmBtn" class="primary-btn" type="button">确认<\/button>/);
+assert.match(html, /<button id="paymentBtn" class="primary-btn" disabled>记录本次<\/button>/);
+const openPaymentStart = html.indexOf("    function openPaymentModal(");
+const openPaymentEnd = html.indexOf("\n    }", openPaymentStart);
+assert.ok(openPaymentStart >= 0 && openPaymentEnd > openPaymentStart, "Production openPaymentModal");
+const openPaymentSource = html.slice(openPaymentStart, openPaymentEnd + 6);
+assert.doesNotMatch(openPaymentSource, /openModal\("paymentModal"\)/, "Direct save must not pop up paymentModal");
+assert.match(openPaymentSource, /return savePaymentRecordDirect\(\);\s*\n\s*\}$/, "openPaymentModal must delegate directly to savePaymentRecordDirect");
+const summaryStart = html.indexOf("    function updateRosterReviewSummary(");
+const summaryEnd = html.indexOf("\n    }", summaryStart);
+assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, "Production updateRosterReviewSummary");
+const summarySource = html.slice(summaryStart, summaryEnd + 6);
+for (const hasChanges of [false, true]) {
+  const summaryEls = { rosterReviewSummary: { textContent: "" }, rosterReviewConfirmBtn: { textContent: "" } };
+  const updateSummary = new Function("state", "els", "buildRosterReviewPlan", summarySource + "\nreturn updateRosterReviewSummary;")(
+    { rosterReview: { items: [{ key: "a" }] } },
+    summaryEls,
+    () => ({ errors: new Map(), updates: hasChanges ? [{ playerId: 1 }] : [], creates: [] }),
+  );
+  updateSummary();
+  assert.equal(summaryEls.rosterReviewConfirmBtn.textContent, "确认");
+  assert.doesNotMatch(summaryEls.rosterReviewSummary.textContent, /群收款/);
+}
