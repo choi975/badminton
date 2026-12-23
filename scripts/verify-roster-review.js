@@ -69,9 +69,11 @@ assert.doesNotMatch(unknownMarkup, /已有成员，仅本次关联/);
 assert.match(unknownMarkup, /<option value="alias"[^>]*>已有成员的新外号<\/option>/);
 assert.match(unknownMarkup, /<option value="new"[^>]*>新成员<\/option>/);
 assert.match(unknownMarkup, /<option value="companion"[^>]*>随行人员<\/option>/);
-assert.doesNotMatch(unknownMarkup, /memberSearch|搜索成员 \/ 外号|随行人员性别|companionGender/);
+assert.doesNotMatch(unknownMarkup, /memberSearch|搜索成员 \/ 外号|随行人员性别|companionGender|加入该成员档案的外号|data-review-field="alias"/);
 assert.match(unknownMarkup, /role="combobox"/);
 assert.match(unknownMarkup, /实际参加的成员/);
+const memberOption = api.rosterReviewMemberOptions(unknown, "playerId").find(([key]) => key === "1");
+assert.equal(memberOption?.[1], "oi", "Member dropdown shows only the member name");
 const guestMarkup = reviewRowMarkup(numbered);
 assert.match(guestMarkup, /由哪位成员带来？/);
 assert.doesNotMatch(guestMarkup, /由哪位成员带来、代付？|随行人员性别|companionGender/);
@@ -316,6 +318,8 @@ console.log("Roster review: standardized grades, exact numeric names, explicit i
 
 
 
+assert.match(html, /\.roster-review-field\.is-mode\s*\{/);
+assert.match(html, /\.roster-review-field\.is-level\s*\{/);
 assert.match(html, /#rosterReviewModal \{ z-index: 100; \}/);
 assert.match(html, /openIds.includes\("memberCreateModal"\) \|\| openIds.includes\("rosterReviewModal"\)/);
 

@@ -1951,39 +1951,48 @@
     }
 
     #rosterReviewModal { z-index: 100; }
-    .modal.roster-review-dialog { width: min(980px, 100%); max-height: calc(100dvh - 36px); }
+    .modal.roster-review-dialog { width: min(720px, 100%); max-height: calc(100dvh - 36px); }
     .roster-review-dialog .modal-body { background: var(--panel); padding-block: 0; }
-    .roster-review-summary { margin: 14px 0; color: var(--muted); line-height: 1.6; }
-    .roster-review-row { padding: 18px 0; border-top: 1px solid var(--line); min-width: 0; }
-    .roster-review-row-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; }
-    .roster-review-row-heading h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-    .roster-review-row-heading > span { color: var(--amber); font-size: 13px; }
-    .roster-review-raw { margin: 5px 0 14px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
-    .roster-review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
-    .roster-review-field { min-width: 0; }
-    .roster-review-field input, .roster-review-field select, .roster-review-field textarea { width: 100%; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--text); padding: 7px 10px; font-size: 16px; }
-    .roster-review-field textarea { display: block; min-height: 84px; resize: vertical; line-height: 1.5; }
+    .roster-review-summary { margin: 10px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .roster-review-row { padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; }
+    .roster-review-row-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .roster-review-row-heading h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+    .roster-review-row-heading > span { color: var(--amber); font-size: 12px; }
+    .roster-review-raw { margin: 3px 0 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; line-height: 1.4; }
+    .roster-review-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
+    .roster-review-field { min-width: 0; flex: 0 1 auto; }
+    .roster-review-field label { margin-bottom: 4px; font-size: 12px; }
+    .roster-review-field input, .roster-review-field select, .roster-review-field textarea { width: 100%; min-height: 36px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--text); padding: 5px 9px; font-size: 14px; }
+    .roster-review-field textarea { display: block; min-height: 58px; resize: vertical; line-height: 1.45; }
+    .roster-review-field.is-mode { flex: 0 1 178px; width: 178px; }
+    .roster-review-field.is-member { flex: 1 1 180px; max-width: 230px; }
+    .roster-review-field.is-name { flex: 1 1 140px; max-width: 185px; }
+    .roster-review-field.is-gender { flex: 0 0 82px; width: 82px; }
+    .roster-review-field.is-affiliation { flex: 0 0 96px; width: 96px; }
+    .roster-review-field.is-level { flex: 0 0 112px; width: 112px; }
+    .roster-review-field.is-update { flex: 1 1 195px; max-width: 250px; }
+    .roster-review-field.is-notes { flex: 1 1 240px; max-width: 340px; }
     .roster-review-field input::placeholder, .roster-review-field textarea::placeholder { color: var(--muted); }
     #rosterReviewList { padding-bottom: 12px; }
     .roster-review-combobox { position: relative; min-width: 0; }
-    .roster-review-combobox input { padding-right: 36px; text-overflow: ellipsis; }
-    .roster-review-combobox-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 34px; border: 0; border-radius: 0 5px 5px 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; display: grid; place-items: center; padding: 0; }
+    .roster-review-combobox input { padding-right: 32px; text-overflow: ellipsis; }
+    .roster-review-combobox-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 30px; border: 0; border-radius: 0 5px 5px 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; display: grid; place-items: center; padding: 0; }
     .roster-review-combobox-toggle:hover:not(:disabled) { color: var(--text); background: var(--panel-soft); }
     .roster-review-combobox-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
     .roster-review-combobox-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 240px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 4px; }
     .roster-review-combobox-menu.is-dropup { top: auto; bottom: calc(100% + 4px); }
     .roster-review-combobox-menu[hidden] { display: none; }
-    .roster-review-combobox-option { display: block; width: 100%; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; padding: 8px 10px; font-size: 14px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+    .roster-review-combobox-option { display: block; width: 100%; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; padding: 6px 10px; font-size: 14px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
     .roster-review-combobox-option:hover:not(:disabled), .roster-review-combobox-option.is-active:not(:disabled) { background: var(--panel-soft); }
     .roster-review-combobox-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
     .roster-review-combobox-option:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.65; }
-    .roster-review-combobox-empty { padding: 8px 10px; color: var(--muted); font-size: 14px; }
-    .roster-review-profile { margin: 14px 0 8px; line-height: 1.6; }
+    .roster-review-combobox-empty { padding: 8px 10px; color: var(--muted); font-size: 13px; }
+    .roster-review-profile { margin: 6px 0 6px; font-size: 13px; line-height: 1.5; }
     .roster-review-profile span, .roster-review-grade-source, .roster-review-note { color: var(--muted); }
-    .roster-review-grade-source { margin: 14px 0 8px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-    .roster-review-note { margin: 8px 0 0; line-height: 1.6; align-self: center; overflow-wrap: anywhere; }
-    .roster-review-error { margin: 12px 0 0; color: var(--danger); line-height: 1.6; }
-    .roster-review-message { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-soft); color: var(--text); line-height: 1.6; overflow-wrap: anywhere; }
+    .roster-review-grade-source { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .roster-review-note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; align-self: center; overflow-wrap: anywhere; }
+    .roster-review-error { margin: 8px 0 0; font-size: 13px; color: var(--danger); line-height: 1.5; }
+    .roster-review-message { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-soft); color: var(--text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
     .roster-review-readonly { background: var(--amber-soft); color: var(--amber); }
     .roster-review-readonly a { color: var(--accent-dark); text-underline-offset: 3px; }
     .roster-review-dialog ::selection { background: var(--accent-soft); color: var(--accent-dark); }
@@ -1993,7 +2002,9 @@
     @media (max-width: 620px) {
       #rosterReviewModal { padding: 10px; }
       .modal.roster-review-dialog { max-height: calc(100dvh - 20px); }
-      .roster-review-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .roster-review-fields { gap: 10px; }
+      .roster-review-field, .roster-review-field.is-mode, .roster-review-field.is-member, .roster-review-field.is-name, .roster-review-field.is-gender, .roster-review-field.is-affiliation, .roster-review-field.is-level, .roster-review-field.is-update, .roster-review-field.is-notes { flex: 1 1 100%; width: 100%; max-width: none; }
+      .roster-review-field input, .roster-review-field select, .roster-review-field textarea { min-height: 42px; font-size: 16px; }
       .roster-review-dialog .modal-header, .roster-review-dialog .modal-body, .roster-review-dialog .modal-footer { padding-inline: 14px; }
       .roster-review-dialog .modal-footer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
       .roster-review-dialog .modal-footer button { padding-inline: 10px; min-height: 44px; }
@@ -11912,8 +11923,8 @@
       return `<div class="field roster-review-field ${extra}"><label for="review-${item.key}-${field}">${escapeHtml(label)}</label>${control}</div>`;
     }
 
-    function rosterReviewSelect(item, field, label, options) {
-      return rosterReviewField(item, field, label, `<select id="review-${item.key}-${field}" data-review-field="${field}">${rosterReviewOptions(options, item[field])}</select>`);
+    function rosterReviewSelect(item, field, label, options, extra = "") {
+      return rosterReviewField(item, field, label, `<select id="review-${item.key}-${field}" data-review-field="${field}">${rosterReviewOptions(options, item[field])}</select>`, extra);
     }
 
     function rosterReviewPendingMembers(items = state.rosterReview?.items || []) {
@@ -11969,10 +11980,10 @@
       const players = state.players.filter((player) => !needle || RosterReview.normalizeName(player.name).includes(needle) || Number(player.id) === Number(item[field]));
       const pending = field === "ownerId" ? rosterReviewPendingMembers().filter(member => member.key !== item.key) : [];
       const options = [["", field === "ownerId" ? "请选择已有成员或本次待新增成员" : "请选择数据库中的成员"],
-        ...players.map((player) => [String(player.id), `${paymentDisplayName(player)} · ${player.level || "等级不详"} · ${player.affiliation}`]),
+        ...players.map((player) => [String(player.id), paymentDisplayName(player)]),
         ...pending.filter(member => !needle || RosterReview.normalizeName([member.name, ...member.aliases].join("，")).includes(needle)
           || item[field] === "new:" + member.key).map(member => ["new:" + member.key,
-          `${firstName(member.name)} · ${member.level || "不详"} · ${member.affiliation}（本次待新增，第 ${member.index + 1} 行）`, state.readOnly])];
+          `${firstName(member.name)}（本次待新增，第 ${member.index + 1} 行）`, state.readOnly])];
       if (field === "ownerId" && String(item[field] || "").startsWith("new:") && !pending.some(member => "new:" + member.key === item[field])) {
         options.push([item[field], "原待新增成员已取消，请重新选择带来者", true]);
       }
@@ -11980,9 +11991,9 @@
     }
 
     function renderRosterReviewRow(row, item) {
-      const select = (field, label, options) => rosterReviewSelect(item, field, label, options);
-      const input = (field, label, placeholder, max = 200) => rosterReviewField(item, field, label,
-        `<input id="review-${item.key}-${field}" data-review-field="${field}" value="${escapeHtml(item[field] || "")}" maxlength="${max}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">`);
+      const select = (field, label, options, extra = "") => rosterReviewSelect(item, field, label, options, extra);
+      const input = (field, label, placeholder, max = 200, extra = "") => rosterReviewField(item, field, label,
+        `<input id="review-${item.key}-${field}" data-review-field="${field}" value="${escapeHtml(item[field] || "")}" maxlength="${max}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">`, extra);
       const entry = item.entry;
       const labels = { level: "等级核对", unknown: "未登记的名字", ambiguous: "名字匹配多个成员", companion: "代报名 / 随行人员" };
       let fields = "";
@@ -11991,7 +12002,7 @@
           ? [["companion", "随行人员"], ["member", "已有成员，由他人代报名"], ["new", "新成员", state.readOnly]]
           : item.category === "ambiguous" ? [["member", "确认实际参加的已有成员"], ["companion", "随行人员"]]
           : [["alias", "已有成员的新外号", state.readOnly], ["new", "新成员", state.readOnly], ["companion", "随行人员"]];
-        fields += select("mode", "这条报名是谁？", choices);
+        fields += select("mode", "这条报名是谁？", choices, "is-mode");
       }
       const memberField = item.mode === "companion" ? "ownerId" : "playerId";
       const renderMemberCombobox = () => {
@@ -12000,43 +12011,42 @@
         const selectedOption = currentValue ? allOptions.find(([key]) => String(key) === currentValue) : null;
         const selectedLabel = selectedOption ? selectedOption[1] : "";
         const label = item.mode === "companion" ? "由哪位成员带来？" : "实际参加的成员";
-        const placeholder = "可输入成员/外号搜索，或点击下拉选择";
+        const placeholder = "输入搜索或下拉选择";
         const listId = `review-${item.key}-${memberField}-list`;
         return rosterReviewField(item, memberField, label,
           `<div class="roster-review-combobox" data-review-combobox="${memberField}">
             <input id="review-${item.key}-${memberField}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" data-review-field="${memberField}" data-review-combobox-input="true" value="${escapeHtml(selectedLabel)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
             <button type="button" class="roster-review-combobox-toggle" tabindex="-1" aria-label="展开成员列表">▾</button>
             <div id="${listId}" class="roster-review-combobox-menu" role="listbox" hidden></div>
-          </div>`);
+          </div>`, "is-member");
       };
       if (["alias", "member", "companion"].includes(item.mode) && item.category !== "level") {
         fields += renderMemberCombobox();
       }
-      if (item.mode === "alias") fields += input("alias", "加入该成员档案的外号", "保留本次报名使用的名字");
       if (item.mode === "new") {
-        fields += input("name", "新成员名字", item.category === "companion" ? "请填写实际名字，不使用 +1 编号" : "填写成员名字");
-        fields += select("gender", "性别", [["男", "男"], ["女", "女"]]);
-        fields += select("affiliation", "成员分组", [["球友", "球友"], ["特殊", "特殊"]]);
+        fields += input("name", "新成员名字", item.category === "companion" ? "请填写实际名字，不使用 +1 编号" : "填写成员名字", 200, "is-name");
+        fields += select("gender", "性别", [["男", "男"], ["女", "女"]], "is-gender");
+        fields += select("affiliation", "成员分组", [["球友", "球友"], ["特殊", "特殊"]], "is-affiliation");
       }
       const pendingOwner = item.mode === "companion" ? rosterReviewPendingMembers().find(member => "new:" + member.key === item.ownerId) : null;
       const reviewError = item.error || (item.mode === "companion" && String(item.ownerId || "").startsWith("new:") && !pendingOwner
         ? "所选待新增成员已取消新增，请重新选择带来者。" : "");
       const player = item.profile;
-      const profile = player ? `<p class="roster-review-profile">实际参加者：<strong>${escapeHtml(paymentDisplayName(player))}</strong> · ${escapeHtml(player.affiliation)}<br><span>数据库等级：${escapeHtml(player.level || "不详")}</span></p>` : "";
+      const profile = player ? `<p class="roster-review-profile">实际参加者：<strong>${escapeHtml(paymentDisplayName(player))}</strong> · <span>数据库等级：${escapeHtml(player.level || "不详")}</span></p>` : "";
       let grade = "";
+      let rawGradeHtml = "";
       if (item.mode) {
         const rawGrade = entry.rawInputLevel ? `原始等级 ${entry.rawInputLevel}${entry.invalidInputLevel ? " 无法转换，请手动选择" : " → " + entry.sourceLevel}` : "报名未提供数字等级";
-        grade = `<p class="roster-review-grade-source">${escapeHtml(rawGrade)}</p><div class="roster-review-fields">`;
-        grade += select("level", item.mode === "new" ? "保存到数据库的等级" : "本次参加的等级", RosterReview.levels.map((level) => [level, level === "不详" ? "等级不详" : level]));
-        if (item.mode === "new") grade += rosterReviewField(item, "notes", "备注（选填）",
-          `<textarea id="review-${item.key}-notes" data-review-field="notes" rows="2" placeholder="填写需要记录的成员信息">${escapeHtml(item.notes || "")}</textarea>`);
+        rawGradeHtml = ` <span class="roster-review-grade-source">· ${escapeHtml(rawGrade)}</span>`;
+        fields += select("level", item.mode === "new" ? "保存到数据库的等级" : "本次参加的等级", RosterReview.levels.map((level) => [level, level === "不详" ? "等级不详" : level]), "is-level");
         if (player) {
           const databaseLevel = RosterReview.normalizeLevel(player.level) || "不详";
           const needsChoice = databaseLevel === "不详" || item.level !== databaseLevel;
-          if (needsChoice) grade += select("update", "是否更新该成员的数据库等级？", [["", "请选择是 / 否"], ["update", `是，更新为 ${item.level}`, state.readOnly || item.level === "不详"], ["keep", "否，数据库不变，本次用所选等级"]]);
-          else grade += `<p class="roster-review-note">本次等级与数据库一致，无需更新。</p>`;
+          if (needsChoice) fields += select("update", "是否更新该成员的数据库等级？", [["", "请选择是 / 否"], ["update", `是，更新为 ${item.level}`, state.readOnly || item.level === "不详"], ["keep", "否，数据库不变，本次用所选等级"]], "is-update");
+          else fields += `<p class="roster-review-note">本次等级与数据库一致，无需更新。</p>`;
         }
-        grade += "</div>";
+        if (item.mode === "new") fields += rosterReviewField(item, "notes", "备注（选填）",
+          `<textarea id="review-${item.key}-notes" data-review-field="notes" rows="2" placeholder="填写需要记录的成员信息">${escapeHtml(item.notes || "")}</textarea>`, "is-notes");
         if (item.mode === "companion") {
           const ownerNote = pendingOwner ? `带来者：${firstName(pendingOwner.name)}（本次待新增）。确认时一并新增并绑定。` : "";
           const suggested = item.autoOwnerKey && !item.ownerTouched && pendingOwner ? "已根据报名预选，可更改带来者或处理方式。" : "";
@@ -12046,7 +12056,7 @@
         if (item.mode === "new" && item.category === "unknown") grade += `<p class="roster-review-note">如果修改了名字，原报名名也会作为外号保留。</p>`;
       }
       row.innerHTML = `<div class="roster-review-row-heading"><h3>第 ${entry.index + 1} 行 · ${escapeHtml(entry.clean)}</h3><span>${labels[item.category]}</span></div>
-        <p class="roster-review-raw">${escapeHtml(entry.raw)}</p><div class="roster-review-fields">${fields}</div>${profile}${grade}
+        <p class="roster-review-raw">${escapeHtml(entry.raw)}${rawGradeHtml}</p>${profile}<div class="roster-review-fields">${fields}</div>${grade}
         <p class="roster-review-error" role="alert"${reviewError ? "" : " hidden"}>${escapeHtml(reviewError)}</p>`;
       row.querySelectorAll("[data-review-combobox]").forEach((combo) => {
         const field = combo.dataset.reviewCombobox;
