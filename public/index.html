@@ -5495,6 +5495,7 @@
       specialChainSource: "",
       plusOverrides: {},
       rosterReview: null,
+      rosterReviewDraft: null,
       rosterReviewSaving: false,
       sessionSaveClient: null, sessionSaving: false,
       autoFeeDefaults: { fee: 70, shuttle: 4, courts: 1 },
@@ -11880,7 +11881,7 @@
         const defaultMode = category === "level" ? "member"
           : category === "companion" ? "companion"
           : category === "ambiguous" ? "member"
-          : state.readOnly ? "companion" : "alias";
+          : state.readOnly ? "companion" : "new";
         const resolvedGender = entry.clean.includes("🌸") || entry.gender === "女" ? "女" : "男";
         return [{ key: "entry-" + entry.index, entry, category,
           mode: defaultMode, modeTouched: false,
@@ -11890,15 +11891,52 @@
           name: category === "unknown" ? entry.clean.replace(/🌸/g, "").trim() : "",
           alias: entry.clean.replace(/🌸/g, "").trim(), memberSearch: "", hint,
           level: hint || "不详", levelTouched: false, gender: resolvedGender,
-          affiliation: "球友", notes: "", update: "", error: "" }];
+          affiliation: "特殊", notes: "", update: "", error: "" }];
       });
+    }
+
+    function restoreRosterReviewDraft(items, draft) {
+      // 行号会随接龙编辑变化。同名报名按出现顺序逐条匹配。
+      const byName = new Map();
+      for (const old of draft.items) {
+        if (!byName.has(old.entry.clean)) byName.set(old.entry.clean, []);
+        byName.get(old.entry.clean).push(old);
+      }
+      const newKeys = new Map();
+      for (const item of items) {
+        const previous = byName.get(item.entry.clean)?.shift();
+        if (!previous || previous.category !== item.category || previous.entry.player?.id !== item.entry.player?.id) continue;
+        if (previous.profile && !RosterReview.sameProfile(previous.profile, getPlayerById(previous.playerId))) continue;
+
+        newKeys.set(previous.key, item.key);
+        const { key, entry, hint, alias, level } = item;
+        Object.assign(item, previous, { key, entry, hint, alias, error: "", memberSearch: "" });
+        if (previous.hint !== hint && !previous.levelTouched) {
+          item.level = hint || item.profile?.level || level;
+          item.update = "";
+        }
+      }
+
+      // 待新增带来者的标识包含旧行号，必须在所有人匹配完成后再绑定。
+      for (const item of items) {
+        if (!String(item.ownerId).startsWith("new:")) continue;
+        const ownerKey = newKeys.get(item.ownerId.slice(4));
+        item.ownerId = ownerKey ? "new:" + ownerKey : null;
+        item.autoOwnerKey = item.autoOwnerKey ? ownerKey || "" : "";
+        if (!ownerKey) item.ownerTouched = true;
+      }
     }
 
     function maybeOpenRosterReview() {
       if (state.rosterReviewSaving) return true;
       const items = buildRosterReviewItems();
+      const date = getChainActivityDate();
+      const draft = state.rosterReviewDraft?.date === date ? state.rosterReviewDraft : null;
+      state.rosterReviewDraft = null;
       if (!items.length) return false;
-      state.rosterReview = { items, input: els.chainInput.value, overrides: JSON.stringify(state.plusOverrides), requestId: "", payload: "" };
+      if (draft) restoreRosterReviewDraft(items, draft);
+      state.rosterReview = { items, date, input: els.chainInput.value, overrides: JSON.stringify(state.plusOverrides),
+        requestId: draft?.requestId || "", payload: draft?.payload || "" };
       autoSelectRosterReviewPendingOwners(items);
       els.rosterReviewMessage.textContent = "";
       els.rosterReviewMessage.hidden = true;
@@ -11936,15 +11974,18 @@
     function autoSelectRosterReviewPendingOwners(items) {
       const changed = new Set();
       const pending = rosterReviewPendingMembers(items);
-      items.forEach(item => {
+      // 先识别短名字，避免把刚识别出的随行人员再当作带来者。
+      const ordered = [...items].sort((a, b) => a.entry.clean.length - b.entry.clean.length);
+      ordered.forEach(item => {
         const canAutoMode = !item.mode || item.mode === "companion"
-          || (item.category === "unknown" && item.mode === "alias" && !item.playerId && !item.modeTouched);
+          || (item.category === "unknown" && item.mode === "new" && !item.modeTouched);
         if (!["unknown", "companion"].includes(item.category) || item.entry.player || item.entry.ownerPlayer
           || item.entry.ownerIssue?.type === "ambiguous" || !canAutoMode
           || item.ownerTouched || (item.ownerId && !item.autoOwnerKey)) return;
         // A removed draft remains visibly invalid; never silently transfer its guests to someone else.
         if (item.autoOwnerKey && !pending.some(member => member.key === item.autoOwnerKey)) return;
-        const match = RosterReview.findPendingCompanion(item.entry.clean, pending.filter(member => member.key !== item.key));
+        const match = RosterReview.findPendingCompanion(item.entry.clean,
+          pending.filter(member => member.key !== item.key && !changed.has(member.key)));
         if (!match) {
           if (item.autoOwnerKey) { item.ownerId = null; item.autoOwnerKey = ""; changed.add(item.key); }
           return;
@@ -12237,6 +12278,7 @@
         const field = control.dataset.reviewField;
         control.addEventListener(control.tagName === "SELECT" ? "change" : "input", () => {
           item[field] = control.value;
+          if (item.mode === "new") item.modeTouched = true;
           if (field === "ownerId") { item.ownerTouched = true; item.autoOwnerKey = ""; }
           item.error = "";
           row.querySelector(".roster-review-error").hidden = true;
@@ -12423,8 +12465,8 @@
         });
         state.chainInputUserOwned = true;
         state.rosterReviewSaving = false;
-        closeModal("rosterReviewModal");
         state.rosterReview = null;
+        closeModal("rosterReviewModal");
         processChain();
         scheduleGroupAttemptSnapshot("roster_review");
         openPaymentModal();
@@ -15219,10 +15261,14 @@
     function closeModal(id) {
       if (state.sessionSaving && id === "paymentModal") return;
       if (id === "rosterReviewModal" && state.rosterReviewSaving) return;
-      if (id === "rosterReviewModal") state.rosterReview = null;
       if (id === "memberCreateModal" && state.creatingPlayer) return;
       const modal = document.getElementById(id);
       if (!modal?.classList.contains("open")) return;
+      if (id === "rosterReviewModal") {
+        state.rosterReviewDraft = state.rosterReview;
+        state.rosterReview = null;
+      }
+      if (id === "chainModal") state.rosterReviewDraft = null;
       modal.classList.remove("open");
       modal.inert = false;
       modal.removeAttribute("aria-hidden");

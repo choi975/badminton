@@ -40,7 +40,7 @@ function roster(lines) {
   return items;
 }
 function create(item, name = item.name, affiliation = "球友") {
-  item.mode = "new"; item.name = name; item.affiliation = affiliation;
+  item.mode = "new"; item.modeTouched = true; item.name = name; item.affiliation = affiliation;
   return item;
 }
 function markup(item) {
@@ -59,10 +59,55 @@ assert.equal(Review.findPendingCompanion("刘1", [...pending, { key: "literal", 
 assert.equal(Review.findPendingCompanion("刘1", [...pending, { key: "other", name: "刘" }]), null, "Duplicate draft names need manual confirmation");
 assert.deepEqual(Review.findPendingCompanion("Hx71", [{ key: "hx", name: "Hx" }, { key: "hx7", name: "Hx7" }]), { key: "hx7", suffix: "1" }, "Longest name wins");
 
+{
+  const context = {
+    ...api, state, RosterReview: Review, getChainActivityDate: () => "2026-12-28",
+    els: { chainInput: {}, rosterReviewMessage: {}, rosterReviewReadOnly: {}, rosterReviewList: { replaceChildren() {} } },
+    document: {
+      createElement: () => ({ dataset: {}, querySelectorAll: () => [] }),
+      getElementById: () => ({ classList: { contains: () => true, remove() {} }, removeAttribute() {} }),
+    },
+    modalStack: [], modalReturnFocus: new Map(), syncModalLayers() {}, setTimeout() {},
+    openModal() {}, updateRosterReviewSummary() {},
+  };
+  vm.runInNewContext(["restoreRosterReviewDraft", "maybeOpenRosterReview", "closeModal"].map(name => production(name)).join("\n"), context);
+  function reopen(lines) {
+    parse(lines);
+    context.els.chainInput.value = lines.join("\n");
+    assert.ok(context.maybeOpenRosterReview());
+    return state.rosterReview.items;
+  }
+  const [person, guest, member] = reopen(["【2级】刘", "刘1", "【2级】oi"]);
+  assert.equal(person.mode, "new");
+  assert.match(markup(person), /value="特殊" selected/);
+  Object.assign(person, { name: "小刘", notes: "第一次来", gender: "女", affiliation: "球友" });
+  Object.assign(member, { level: "3级", levelTouched: true, update: "keep" });
+  api.autoSelectRosterReviewPendingOwners(state.rosterReview.items);
+  assert.equal(guest.ownerId, "new:entry-0");
+  context.closeModal("rosterReviewModal");
+  assert.equal(state.rosterReview, null);
+
+  const [added, movedGuest, movedMember, moved] = reopen(["赵", "刘1", "【2级】oi", "【2.5级】刘"]);
+  assert.equal(added.affiliation, "特殊");
+  assert.equal(added.notes, "");
+  assert.equal(movedGuest.ownerId, "new:entry-3");
+  assert.equal(movedMember.update, "keep");
+  assert.equal(movedMember.level, "3级");
+  assert.equal(moved.level, "2.5级");
+  assert.equal(moved.name, "小刘");
+  assert.equal(moved.gender, "女");
+  assert.equal(moved.affiliation, "球友");
+  assert.equal(moved.notes, "第一次来");
+  context.closeModal("rosterReviewModal");
+  assert.equal(reopen(["刘1", "赵"])[0].ownerId, null);
+  context.closeModal("rosterReviewModal");
+  context.closeModal("chainModal");
+  assert.equal(state.rosterReviewDraft, null);
+}
+
 let items = roster(["【2.5级】刘🌸", "【3级】刘1🌸"]);
 assert.equal(items[1].category, "unknown");
-assert.equal(api.autoSelectRosterReviewPendingOwners(items).size, 0, "Do not guess until a new member is explicitly chosen");
-create(items[0], "刘", "特殊");
+assert.equal(items[0].mode, "new");
 assert.equal(api.autoSelectRosterReviewPendingOwners(items).size, 1);
 assert.equal(items[1].mode, "companion");
 assert.equal(items[1].ownerId, "new:entry-0");
@@ -167,7 +212,7 @@ assert.equal(api.autoSelectRosterReviewPendingOwners(items).size, 0, "An explici
 items = roster(["刘", "【2级】刘🌸", "刘1"]); create(items[0]); create(items[1], "刘");
 assert.equal(api.autoSelectRosterReviewPendingOwners(items).size, 0, "Ambiguous pending names are not automatically selected");
 
-items = roster(["刘", "【2级】刘🌸", "刘1"]); create(items[0]); api.autoSelectRosterReviewPendingOwners(items);
+items = roster(["刘", "【2级】刘🌸", "刘1"]); create(items[0]); items[1].mode = "alias"; api.autoSelectRosterReviewPendingOwners(items);
 assert.equal(items[2].ownerId, "new:entry-0"); create(items[1], "刘"); api.autoSelectRosterReviewPendingOwners(items);
 assert.equal(items[2].ownerId, null, "A formerly unique automatic match is withdrawn if another draft makes it ambiguous");
 items = roster(["阿", "阿7", "阿71"]); create(items[0]); api.autoSelectRosterReviewPendingOwners(items);
