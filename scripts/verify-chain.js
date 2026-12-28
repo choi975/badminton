@@ -467,10 +467,10 @@ const discountedEntries = [
 ];
 const discountedPayment = calculatePayment(discountedEntries, 115, 0, 0, { mode: "discount", amount: 3.5 });
 if (!discountedPayment.femaleDiscountApplied) throw new Error("Expected female payment discount to apply");
-if (formatMoney(discountedPayment.femalePerPerson) !== "26.13") throw new Error("Expected discounted female share 26.13");
-if (formatMoney(discountedPayment.malePerPerson) !== "29.63") throw new Error("Expected remaining cost to be split as 29.63 per male");
+if (formatMoney(discountedPayment.femalePerPerson) !== "25.00") throw new Error("Expected discounted female share 25.00");
+if (formatMoney(discountedPayment.malePerPerson) !== "30.00") throw new Error("Expected remaining cost to be split as 30.00 per male");
 const discountedFemaleRow = discountedPayment.friends.find((row) => row.name === "女丁");
-if (formatMoney(discountedFemaleRow?.amount || 0) !== "26.13") throw new Error("Expected female row amount 26.13");
+if (formatMoney(discountedFemaleRow?.amount || 0) !== "25.00") throw new Error("Expected female row amount 25.00");
 if (paymentRowDisplayName(discountedFemaleRow) !== "女丁🌸") throw new Error("Expected discounted female row flower suffix");
 if (!getPaymentRowHighlights(discountedFemaleRow, discountedPayment.femaleDiscountApplied).femaleDiscount) {
   throw new Error("Expected discounted female row highlight");
@@ -495,7 +495,7 @@ if (formatPaymentComposition({ maleSlots: 2, femaleSlots: 0 }) !== "🍀x2") {
 if (formatPaymentComposition({ maleSlots: 0, femaleSlots: 3 }) !== "🌸x3") {
   throw new Error("Expected zero male count to be hidden");
 }
-if (formatMoney(discountedPayment.friends.reduce((sum, row) => sum + row.amount, 0)) !== "115.02") {
+if (formatMoney(discountedPayment.friends.reduce((sum, row) => sum + row.amount, 0)) !== "115.00") {
   throw new Error("Expected discounted payment rows to cover the full cost");
 }
 
