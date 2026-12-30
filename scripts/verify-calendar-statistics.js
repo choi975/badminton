@@ -262,6 +262,11 @@ assert.equal(oct.totalParticipants, 14);
 assert.equal(oct.maleCount + oct.femaleCount, oct.totalParticipants);
 assert.equal(oct.courtHours, 6);
 assert.equal(oct.shuttleCount, 10, "shuttlePriceRows sum overrides shuttleCount");
+assert.equal(oct.hoursPerSix, Math.round((6 * 6 / 14) * 10000) / 10000);
+assert.equal(oct.shuttlesPerSix, Math.round((10 * 6 / 14) * 10000) / 10000);
+assert.equal(oct.hoursPerPerson, Math.round((6 / 14) * 10000) / 10000);
+assert.equal(oct.shuttlesPerPerson, Math.round((10 / 14) * 10000) / 10000);
+assert.equal(oct.shuttlesPerHour, Math.round((10 / 6) * 10000) / 10000);
 
 const dec = overview.months[1];
 assert.equal(dec.key, "2026-12");
@@ -269,11 +274,39 @@ assert.equal(dec.isCurrentMonth, true);
 assert.equal(dec.isFirstMonth, false);
 assert.equal(dec.previousGap, true);
 assert.equal(dec.previousMonthKey, "2026-11");
-assert.deepEqual(dec.previous, { totalParticipants: 0, maleCount: 0, femaleCount: 0, courtHours: 0, shuttleCount: 0 });
+assert.deepEqual(dec.previous, {
+  totalParticipants: 0, maleCount: 0, femaleCount: 0, courtHours: 0, shuttleCount: 0,
+  hoursPerPerson: null, shuttlesPerPerson: null, hoursPerSix: null, shuttlesPerSix: null, shuttlesPerHour: null,
+});
 assert.equal(dec.courtHours, 4.5, "supports half-hour courtPriceRows");
 assert.equal(dec.shuttleCount, 7);
 assert.equal(dec.maleCount, 2);
 assert.equal(dec.femaleCount, 1);
+assert.equal(dec.hoursPerSix, 9);
+assert.equal(dec.shuttlesPerSix, 14);
+assert.equal(dec.hoursPerPerson, 1.5);
+assert.equal(dec.shuttlesPerPerson, Math.round((7 / 3) * 10000) / 10000);
+assert.equal(dec.shuttlesPerHour, Math.round((7 / 4.5) * 10000) / 10000);
+
+// Extreme zero-participant and zero-hour month safely returns null ratios.
+const edgeOverview = core.monthlyOverview([
+  { id: 901, date: "2026-09-01", courtCount: 0, shuttleCount: 5, players: [] },
+], { now: "2026-09-10T00:00:00Z", courtPricing: globalThis.BadmintonCourtPricing });
+assert.equal(edgeOverview.months[0].hoursPerPerson, null);
+assert.equal(edgeOverview.months[0].shuttlesPerPerson, null);
+assert.equal(edgeOverview.months[0].hoursPerSix, null);
+assert.equal(edgeOverview.months[0].shuttlesPerSix, null);
+assert.equal(edgeOverview.months[0].shuttlesPerHour, null);
+
+// Real-world ratio check matching December snapshot (420 : 185.5 : 429).
+const decReal = core.monthlyOverview([
+  { id: 902, date: "2026-12-01", courtPriceRows: [{ price: 70, count: 1, hours: 185.5 }], shuttleCount: 429, players: [{ slots: 420, gender: "男" }] },
+], { now: "2026-12-30T08:00:00Z", courtPricing: globalThis.BadmintonCourtPricing }).months[0];
+assert.equal(decReal.hoursPerSix, 2.65);
+assert.equal(decReal.shuttlesPerSix, 6.1286);
+assert.equal(decReal.hoursPerPerson, 0.4417);
+assert.equal(decReal.shuttlesPerPerson, 1.0214);
+assert.equal(decReal.shuttlesPerHour, 2.3127);
 
 const jan = overview.months[2];
 assert.equal(jan.key, "2027-01");
@@ -331,6 +364,7 @@ let detailRenders = 0;
 const mUi = loadPaymentFunctions([
   "syncCalendarDetailViewUI", "setCalendarDetailView", "openCalendarMonthFromOverview",
   "setCalendarMonthlyMetric", "toggleCalendarMonthlySort", "sortCalendarMonthlyRows",
+  "formatMonthlyFixed2",
   "formatMonthlyMetricDelta", "formatCalendarDetailPercent", "formatCalendarDetailChange",
   "getCalendarDetailChangeClass", "createSvgElement", "renderCalendarMonthlyChartLegend",
   "renderCalendarMonthlyChart", "createCalendarMonthlySortButton", "renderCalendarMonthlyTable",
@@ -344,6 +378,7 @@ const mUi = loadPaymentFunctions([
     { key: "femaleCount", label: "女性人次", numeric: true, sortKey: "femaleCount", unit: "", share: true },
     { key: "courtHours", label: "场地总时长", numeric: true, sortKey: "courtHours", unit: "小时" },
     { key: "shuttleCount", label: "用球总数", numeric: true, sortKey: "shuttleCount", unit: "个" },
+    { key: "ratioSix", label: "人:时:球", numeric: true, sortKey: "shuttlesPerSix", title: "按每 6 人折算：6 人 : 场地时长(小时) : 用球数(个)；点击按人均用球排序" },
   ],
   formatCompactNumber: (n) => {
     const r = Math.round(Number(n) * 100) / 100;
@@ -366,6 +401,14 @@ assert.equal(mState.calendarMonthlyRows.length, 3);
 assert.equal(mEls.calendarDetailMonthlyChart.children[0].tagName, "svg");
 const tbodyRows = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
 assert.deepEqual(tbodyRows.map((tr) => tr.children[0].children[0].children[0].textContent), ["2027年1月", "2026年12月", "2026年10月"], "default sort shows latest month first");
+assert.equal(tbodyRows[0].children.length, 7, "includes seventh ratioSix column");
+const decRatioCell = tbodyRows[1].children[6];
+assert.equal(decRatioCell.dataset.columnKey, "ratioSix");
+assert.match(decRatioCell.textContent, /6 : 9\.00 : 14\.00/);
+assert.match(decRatioCell.textContent, /1\.56 个\/h/);
+mUi.toggleCalendarMonthlySort("shuttlesPerSix");
+const sortedByRatio = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
+assert.equal(sortedByRatio[0].children[0].children[0].children[0].textContent, "2027年1月", "Jan has 15 shuttles per 6 vs Dec 14 vs Oct 4.29");
 mUi.toggleCalendarMonthlySort("totalParticipants");
 const sortedByTotal = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
 assert.equal(sortedByTotal[0].children[0].children[0].children[0].textContent, "2026年10月");
@@ -374,6 +417,15 @@ assert.equal(mState.calendarMonthlyMetric, "courtHours");
 assert.match(mEls.calendarDetailMonthlyLegend.textContent, /场地总时长/);
 mUi.setCalendarMonthlyMetric("shuttleCount");
 assert.match(mEls.calendarDetailMonthlyLegend.textContent, /用球总数/);
+mUi.setCalendarMonthlyMetric("hoursPerPerson");
+assert.equal(mState.calendarMonthlyMetric, "hoursPerPerson");
+assert.match(mEls.calendarDetailMonthlyLegend.textContent, /人均时长/);
+mUi.setCalendarMonthlyMetric("shuttlesPerPerson");
+assert.equal(mState.calendarMonthlyMetric, "shuttlesPerPerson");
+assert.match(mEls.calendarDetailMonthlyLegend.textContent, /人均用球/);
+mUi.setCalendarMonthlyMetric("shuttlesPerHour");
+assert.equal(mState.calendarMonthlyMetric, "shuttlesPerHour");
+assert.match(mEls.calendarDetailMonthlyLegend.textContent, /每小时用球/);
 mUi.openCalendarMonthFromOverview(2026, 12);
 assert.equal(mState.calendarDetailView, "members");
 assert.deepEqual(mState.calendarDetailScope, { kind: "month", year: 2026, month: 12 });
@@ -386,5 +438,9 @@ assert.match(html, /id="calendarDetailMonthlyTab"/);
 assert.match(html, /id="calendarDetailMonthlyPanel"/);
 assert.match(html, /id="calendarDetailMonthlyChart"/);
 assert.match(html, /id="calendarDetailMonthlyTableWrap"/);
+assert.match(html, /data-metric="hoursPerPerson"/);
+assert.match(html, /data-metric="shuttlesPerPerson"/);
+assert.match(html, /data-metric="shuttlesPerHour"/);
+assert.match(html, /key: "ratioSix"/);
 assert.doesNotMatch(html, /CALENDAR_MONTHLY_COLUMNS\s*=\s*\[[\s\S]*?球局场次/, "monthly overview omits session count column per user preference");
-console.log("Monthly overview passed: gender rules, legacy plus rows, half-hour totals, shuttle rows, dedupe, gap & cross-year deltas, sorting, metric switching, and drill-down.");
+console.log("Monthly overview passed: gender rules, legacy plus rows, half-hour totals, shuttle rows, dedupe, gap & cross-year deltas, 6-person ratios, per-person/hour metrics, sorting, metric switching, and drill-down.");

@@ -199,19 +199,35 @@
     const sortedKeys = [...byMonth.keys()].sort();
     const years = new Set(sortedKeys.map((key) => key.slice(0, 4)));
     const multiYear = years.size > 1;
-    const snapshot = (entry) => ({
-      totalParticipants: entry.totalParticipants,
-      maleCount: entry.maleCount,
-      femaleCount: entry.femaleCount,
-      courtHours: Math.round(entry.courtHours * 100) / 100,
-      shuttleCount: Math.round(entry.shuttleCount * 100) / 100,
-    });
+    const snapshot = (entry) => {
+      const courtHours = Math.round(entry.courtHours * 100) / 100;
+      const shuttleCount = Math.round(entry.shuttleCount * 100) / 100;
+      const totalParticipants = entry.totalParticipants;
+      const round4 = (value) => Math.round(value * 10000) / 10000;
+      return {
+        totalParticipants,
+        maleCount: entry.maleCount,
+        femaleCount: entry.femaleCount,
+        courtHours,
+        shuttleCount,
+        hoursPerPerson: totalParticipants > 0 ? round4(courtHours / totalParticipants) : null,
+        shuttlesPerPerson: totalParticipants > 0 ? round4(shuttleCount / totalParticipants) : null,
+        hoursPerSix: totalParticipants > 0 ? round4(courtHours * 6 / totalParticipants) : null,
+        shuttlesPerSix: totalParticipants > 0 ? round4(shuttleCount * 6 / totalParticipants) : null,
+        shuttlesPerHour: courtHours > 0 ? round4(shuttleCount / courtHours) : null,
+      };
+    };
     const zeroSnapshot = () => ({
       totalParticipants: 0,
       maleCount: 0,
       femaleCount: 0,
       courtHours: 0,
       shuttleCount: 0,
+      hoursPerPerson: null,
+      shuttlesPerPerson: null,
+      hoursPerSix: null,
+      shuttlesPerSix: null,
+      shuttlesPerHour: null,
     });
 
     const months = sortedKeys.map((key, index) => {

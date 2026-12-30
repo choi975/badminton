@@ -3858,8 +3858,13 @@
 
     .calendar-monthly-table th,
     .calendar-monthly-table td {
-      padding: 8px 10px;
+      padding: 8px 9px;
       vertical-align: top;
+    }
+
+    .calendar-monthly-ratio-value {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .calendar-monthly-table th.num,
@@ -5401,6 +5406,9 @@
                 <button class="calendar-monthly-metric-btn active" type="button" role="tab" aria-selected="true" data-metric="totalParticipants">总人次</button>
                 <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="courtHours">场地总时长</button>
                 <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="shuttleCount">用球总数</button>
+                <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="hoursPerPerson">人均时长</button>
+                <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="shuttlesPerPerson">人均用球</button>
+                <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="shuttlesPerHour">每小时用球</button>
               </div>
               <div id="calendarDetailMonthlyLegend" class="calendar-monthly-legend"></div>
             </div>
@@ -5773,6 +5781,7 @@
       { key: "femaleCount", label: "女性人次", numeric: true, sortKey: "femaleCount", unit: "", share: true },
       { key: "courtHours", label: "场地总时长", numeric: true, sortKey: "courtHours", unit: "小时" },
       { key: "shuttleCount", label: "用球总数", numeric: true, sortKey: "shuttleCount", unit: "个" },
+      { key: "ratioSix", label: "人:时:球", numeric: true, sortKey: "shuttlesPerSix", title: "按每 6 人折算：6 人 : 场地时长(小时) : 用球数(个)；点击按人均用球排序" },
     ];
 
     const DEFAULT_NEW_MEMBER = Object.freeze({
@@ -8650,8 +8659,22 @@
       setCalendarDetailView("members");
     }
 
+    function formatMonthlyFixed2(value) {
+      if (value === null || value === undefined) return "—";
+      const num = Number(value);
+      return Number.isFinite(num) ? num.toFixed(2) : "—";
+    }
+
     function setCalendarMonthlyMetric(metric) {
-      if (!["totalParticipants", "courtHours", "shuttleCount"].includes(metric)) return;
+      const allowedMetrics = [
+        "totalParticipants",
+        "courtHours",
+        "shuttleCount",
+        "hoursPerPerson",
+        "shuttlesPerPerson",
+        "shuttlesPerHour",
+      ];
+      if (!allowedMetrics.includes(metric)) return;
       state.calendarMonthlyMetric = metric;
       els.calendarDetailMonthlyChartSection?.querySelectorAll(".calendar-monthly-metric-btn").forEach((button) => {
         const active = button.dataset.metric === metric;
@@ -8672,10 +8695,16 @@
     function sortCalendarMonthlyRows(rows) {
       const { key, dir } = state.calendarMonthlySort || { key: "month", dir: "desc" };
       const factor = dir === "asc" ? 1 : -1;
+      const numericValue = (row) => {
+        const raw = row[key];
+        if (raw === null || raw === undefined) return -1;
+        const num = Number(raw);
+        return Number.isFinite(num) ? num : -1;
+      };
       return [...rows].sort((a, b) => {
         const difference = key === "month"
           ? a.key.localeCompare(b.key)
-          : (Number(a[key]) || 0) - (Number(b[key]) || 0);
+          : numericValue(a) - numericValue(b);
         return (difference * factor) || b.key.localeCompare(a.key);
       });
     }
@@ -8705,14 +8734,18 @@
     function renderCalendarMonthlyChartLegend(metric) {
       if (!els.calendarDetailMonthlyLegend) return;
       els.calendarDetailMonthlyLegend.replaceChildren();
-      const items = metric === "totalParticipants"
-        ? [
-            { label: "男性", color: "#14786f" },
-            { label: "女性", color: "#d95b8a" },
-          ]
-        : metric === "courtHours"
-          ? [{ label: "场地总时长（小时）", color: "#14786f" }]
-          : [{ label: "用球总数（个）", color: "#c27816" }];
+      const legendByMetric = {
+        totalParticipants: [
+          { label: "男性", color: "#14786f" },
+          { label: "女性", color: "#d95b8a" },
+        ],
+        courtHours: [{ label: "场地总时长（小时）", color: "#14786f" }],
+        shuttleCount: [{ label: "用球总数（个）", color: "#c27816" }],
+        hoursPerPerson: [{ label: "人均时长（小时/人）", color: "#1b6ca8" }],
+        shuttlesPerPerson: [{ label: "人均用球（个/人）", color: "#b4235a" }],
+        shuttlesPerHour: [{ label: "每小时用球（个/小时）", color: "#9a3412" }],
+      };
+      const items = legendByMetric[metric] || legendByMetric.shuttleCount;
       items.forEach(({ label, color }) => {
         const item = document.createElement("span");
         item.className = "calendar-monthly-legend-item";
@@ -8740,6 +8773,14 @@
       }
 
       renderCalendarMonthlyChartLegend(metric);
+      const metricStyles = {
+        courtHours: { fill: "rgba(20, 120, 111, 0.24)", stroke: "#14786f", aria: "每月场地总时长趋势图", format: (v) => `${formatCompactNumber(v)}h` },
+        shuttleCount: { fill: "rgba(194, 120, 22, 0.24)", stroke: "#c27816", aria: "每月用球总数趋势图", format: (v) => formatCompactNumber(v) },
+        hoursPerPerson: { fill: "rgba(27, 108, 168, 0.22)", stroke: "#1b6ca8", aria: "每月人均时长趋势图", format: (v) => `${formatMonthlyFixed2(v)}h` },
+        shuttlesPerPerson: { fill: "rgba(180, 35, 90, 0.20)", stroke: "#b4235a", aria: "每月人均用球趋势图", format: (v) => formatMonthlyFixed2(v) },
+        shuttlesPerHour: { fill: "rgba(154, 52, 18, 0.20)", stroke: "#9a3412", aria: "每月每小时用球趋势图", format: (v) => formatMonthlyFixed2(v) },
+      };
+      const styleConfig = metricStyles[metric] || null;
       const height = 168;
       const padTop = 24;
       const padBottom = 30;
@@ -8750,7 +8791,10 @@
       const width = Math.max(360, padLeft + padRight + months.length * slotWidth);
       const barWidth = Math.min(34, Math.max(18, Math.round(slotWidth * 0.48)));
       const baselineY = padTop + plotHeight;
-      const maxValue = Math.max(1, ...months.map((row) => Number(row[metric]) || 0));
+      const maxValue = Math.max(
+        metric === "hoursPerPerson" || metric === "shuttlesPerPerson" || metric === "shuttlesPerHour" ? 0.1 : 1,
+        ...months.map((row) => (row[metric] == null ? 0 : Number(row[metric]) || 0)),
+      );
 
       const svg = createSvgElement("svg", {
         class: "calendar-monthly-svg",
@@ -8758,11 +8802,7 @@
         height,
         viewBox: `0 0 ${width} ${height}`,
         role: "img",
-        "aria-label": metric === "totalParticipants"
-          ? "每月总人次及男女结构趋势图"
-          : metric === "courtHours"
-            ? "每月场地总时长趋势图"
-            : "每月用球总数趋势图",
+        "aria-label": styleConfig ? styleConfig.aria : "每月总人次及男女结构趋势图",
       });
 
       [0, 0.5, 1].forEach((ratio) => {
@@ -8788,8 +8828,17 @@
           role: "button",
           "aria-label": `查看${row.label}成员统计`,
         });
+        const ratioText = row.hoursPerSix !== null && row.shuttlesPerSix !== null
+          ? `6 : ${formatMonthlyFixed2(row.hoursPerSix)} 小时 : ${formatMonthlyFixed2(row.shuttlesPerSix)} 个`
+          : "—";
+        const perPersonText = row.hoursPerPerson !== null && row.shuttlesPerPerson !== null
+          ? `${formatMonthlyFixed2(row.hoursPerPerson)} 小时/人 · ${formatMonthlyFixed2(row.shuttlesPerPerson)} 个/人`
+          : "—";
+        const perHourText = row.shuttlesPerHour !== null
+          ? `${formatMonthlyFixed2(row.shuttlesPerHour)} 个/小时`
+          : "—";
         const title = createSvgElement("title");
-        title.textContent = `${row.label}${row.isCurrentMonth ? "（本月）" : ""}\n总人次：${row.totalParticipants}（男 ${row.maleCount} / 女 ${row.femaleCount}）\n场地总时长：${formatCompactNumber(row.courtHours)} 小时\n用球总数：${formatCompactNumber(row.shuttleCount)} 个\n点击查看该月成员统计`;
+        title.textContent = `${row.label}${row.isCurrentMonth ? "（本月）" : ""}\n总人次：${row.totalParticipants}（男 ${row.maleCount} / 女 ${row.femaleCount}）\n场地总时长：${formatCompactNumber(row.courtHours)} 小时\n用球总数：${formatCompactNumber(row.shuttleCount)} 个\n6人配比：${ratioText}\n人均：${perPersonText}\n每小时用球：${perHourText}\n点击查看该月成员统计`;
         group.append(title);
         group.append(createSvgElement("rect", {
           class: "calendar-monthly-bar-hit",
@@ -8801,7 +8850,9 @@
           fill: "transparent",
         }));
 
-        const value = Number(row[metric]) || 0;
+        const rawValue = row[metric];
+        const valueMissing = metric !== "totalParticipants" && (rawValue === null || rawValue === undefined);
+        const value = valueMissing ? 0 : Number(rawValue) || 0;
         const totalBarHeight = value > 0 ? Math.max(4, (value / maxValue) * plotHeight) : 0;
         const topY = baselineY - totalBarHeight;
         if (metric === "totalParticipants") {
@@ -8828,8 +8879,6 @@
             }));
           }
         } else {
-          const fillColor = metric === "courtHours" ? "rgba(20, 120, 111, 0.24)" : "rgba(194, 120, 22, 0.24)";
-          const strokeColor = metric === "courtHours" ? "#14786f" : "#c27816";
           if (totalBarHeight > 0) {
             group.append(createSvgElement("rect", {
               x: barX,
@@ -8837,10 +8886,12 @@
               width: barWidth,
               height: totalBarHeight,
               rx: 4,
-              fill: fillColor,
+              fill: styleConfig.fill,
             }));
           }
-          linePoints.push({ x: centerX, y: topY, color: strokeColor });
+          if (!valueMissing) {
+            linePoints.push({ x: centerX, y: topY, color: styleConfig.stroke });
+          }
         }
 
         const valueLabel = createSvgElement("text", {
@@ -8851,8 +8902,8 @@
           "font-weight": 700,
           fill: "#172522",
         });
-        valueLabel.textContent = metric === "courtHours"
-          ? `${formatCompactNumber(value)}h`
+        valueLabel.textContent = styleConfig
+          ? (valueMissing ? "—" : styleConfig.format(value))
           : formatCompactNumber(value);
         group.append(valueLabel);
 
@@ -8944,7 +8995,10 @@
         const th = document.createElement("th");
         th.dataset.columnKey = column.key;
         if (column.numeric) th.className = "num";
-        th.append(createCalendarMonthlySortButton(column.label, column.sortKey));
+        if (column.title) th.title = column.title;
+        const sortBtn = createCalendarMonthlySortButton(column.label, column.sortKey);
+        if (column.title) sortBtn.title = column.title;
+        th.append(sortBtn);
         headerRow.append(th);
       });
       thead.append(headerRow);
@@ -8973,6 +9027,45 @@
               box.append(badge);
             }
             td.append(box);
+          } else if (column.key === "ratioSix") {
+            td.className = "num";
+            const hasSixRatio = row.hoursPerSix !== null && row.hoursPerSix !== undefined
+              && row.shuttlesPerSix !== null && row.shuttlesPerSix !== undefined;
+            const valueLine = document.createElement("div");
+            valueLine.className = "calendar-monthly-value-line";
+            const main = document.createElement("span");
+            main.className = "calendar-monthly-value-main calendar-monthly-ratio-value";
+            main.textContent = hasSixRatio
+              ? `6 : ${formatMonthlyFixed2(row.hoursPerSix)} : ${formatMonthlyFixed2(row.shuttlesPerSix)}`
+              : "—";
+            valueLine.append(main);
+
+            const deltaLine = document.createElement("span");
+            if (row.isFirstMonth) {
+              deltaLine.className = "calendar-monthly-delta calendar-detail-change-flat";
+              deltaLine.textContent = "首月";
+            } else if (row.shuttlesPerPerson !== null && row.previous && row.previous.shuttlesPerPerson !== null && row.previous.shuttlesPerPerson > 0) {
+              const changeText = formatCalendarDetailChange(row.shuttlesPerPerson, row.previous.shuttlesPerPerson);
+              deltaLine.className = `calendar-monthly-delta ${getCalendarDetailChangeClass(changeText)}`;
+              deltaLine.textContent = `用球 ${changeText}`;
+            } else if (row.shuttlesPerPerson !== null) {
+              const changeText = row.shuttlesPerPerson > 0 ? "新增" : "持平";
+              deltaLine.className = `calendar-monthly-delta ${getCalendarDetailChangeClass(changeText)}`;
+              deltaLine.textContent = row.shuttlesPerPerson > 0 ? `用球 ${changeText}` : changeText;
+            } else {
+              deltaLine.className = "calendar-monthly-delta calendar-detail-change-flat";
+              deltaLine.textContent = "—";
+            }
+            if (row.shuttlesPerHour !== null && row.shuttlesPerHour !== undefined) {
+              const perHourSpan = document.createElement("span");
+              perHourSpan.className = "calendar-monthly-delta-prev";
+              perHourSpan.textContent = `· ${formatMonthlyFixed2(row.shuttlesPerHour)} 个/h`;
+              deltaLine.append(perHourSpan);
+            }
+            td.title = hasSixRatio
+              ? `按6人折算：6 : ${formatMonthlyFixed2(row.hoursPerSix)} 小时 : ${formatMonthlyFixed2(row.shuttlesPerSix)} 个\n人均时长：${formatMonthlyFixed2(row.hoursPerPerson)} 小时/人\n人均用球：${formatMonthlyFixed2(row.shuttlesPerPerson)} 个/人\n每小时用球：${row.shuttlesPerHour !== null ? `${formatMonthlyFixed2(row.shuttlesPerHour)} 个/小时` : "—"}`
+              : "本月总人次为 0，无法计算配比";
+            td.append(valueLine, deltaLine);
           } else {
             td.className = "num";
             const value = Number(row[column.key]) || 0;
