@@ -358,12 +358,14 @@ const mState = {
   calendarDetailView: "members",
   calendarMonthlyMetric: "totalParticipants",
   calendarMonthlySort: { key: "month", dir: "desc" },
+  calendarMonthlyColumnOrder: ["month", "totalParticipants", "maleCount", "femaleCount", "courtHours", "shuttleCount", "ratioSix"],
   calendarMonthlyRows: [],
 };
 let detailRenders = 0;
 const mUi = loadPaymentFunctions([
   "syncCalendarDetailViewUI", "setCalendarDetailView", "openCalendarMonthFromOverview",
   "setCalendarMonthlyMetric", "toggleCalendarMonthlySort", "sortCalendarMonthlyRows",
+  "getOrderedCalendarMonthlyColumns",
   "formatMonthlyFixed2",
   "formatMonthlyMetricDelta", "formatCalendarDetailPercent", "formatCalendarDetailChange",
   "getCalendarDetailChangeClass", "createSvgElement", "renderCalendarMonthlyChartLegend",
@@ -371,6 +373,7 @@ const mUi = loadPaymentFunctions([
   "renderCalendarMonthlyOverview",
 ], {
   state: mState, els: mEls, CalendarStatistics: core, CourtPricing: globalThis.BadmintonCourtPricing,
+  draggedCalendarMonthlyColumnKey: null,
   CALENDAR_MONTHLY_COLUMNS: [
     { key: "month", label: "月份", numeric: false, sortKey: "month" },
     { key: "totalParticipants", label: "总人次", numeric: true, sortKey: "totalParticipants", unit: "" },
@@ -405,7 +408,26 @@ assert.equal(tbodyRows[0].children.length, 7, "includes seventh ratioSix column"
 const decRatioCell = tbodyRows[1].children[6];
 assert.equal(decRatioCell.dataset.columnKey, "ratioSix");
 assert.match(decRatioCell.textContent, /6 : 9\.00 : 14\.00/);
-assert.match(decRatioCell.textContent, /1\.56 个\/h/);
+assert.doesNotMatch(decRatioCell.textContent, /个\/h/, "ratioSix cell must omit per-hour shuttle text");
+mState.calendarMonthlyColumnOrder = [...mState.calendarMonthlyColumnOrder].reverse();
+mUi.renderCalendarMonthlyTable(mState.calendarMonthlyRows);
+assert.deepEqual(
+  mEls.calendarDetailMonthlyTableWrap.children[0].children[0].children[0].children.map((th) => th.dataset.columnKey),
+  mState.calendarMonthlyColumnOrder,
+  "monthly table headers follow reordered columns",
+);
+assert.deepEqual(
+  mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children[0].children.map((td) => td.dataset.columnKey),
+  mState.calendarMonthlyColumnOrder,
+  "monthly table cells follow reordered columns",
+);
+mState.calendarMonthlyColumnOrder = [...mState.calendarMonthlyColumnOrder].reverse();
+mUi.renderCalendarMonthlyTable(mState.calendarMonthlyRows);
+assert.equal(
+  mEls.calendarDetailMonthlyTableWrap.children[0].children[0].children[0].children[0].draggable,
+  true,
+  "monthly table headers are draggable",
+);
 mUi.toggleCalendarMonthlySort("shuttlesPerSix");
 const sortedByRatio = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
 assert.equal(sortedByRatio[0].children[0].children[0].children[0].textContent, "2027年1月", "Jan has 15 shuttles per 6 vs Dec 14 vs Oct 4.29");

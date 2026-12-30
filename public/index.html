@@ -5888,6 +5888,7 @@
       calendarDetailView: "members",
       calendarMonthlyMetric: "totalParticipants",
       calendarMonthlySort: { key: "month", dir: "desc" },
+      calendarMonthlyColumnOrder: CALENDAR_MONTHLY_COLUMNS.map((column) => column.key),
       calendarMonthlyRows: [],
       calendarDetailColumnOrder: CALENDAR_DETAIL_COLUMNS.map((column) => column.key),
       calendarDetailSort: { key: "playCount", dir: "desc" },
@@ -6150,6 +6151,7 @@
     };
     let draggedMainColumnKey = null;
     let draggedCalendarDetailColumnKey = null;
+    let draggedCalendarMonthlyColumnKey = null;
     const modalStack = [];
     const modalReturnFocus = new Map();
 
@@ -8974,6 +8976,14 @@
       return button;
     }
 
+    function getOrderedCalendarMonthlyColumns() {
+      const columnByKey = new Map(CALENDAR_MONTHLY_COLUMNS.map((column) => [column.key, column]));
+      const order = Array.isArray(state.calendarMonthlyColumnOrder)
+        ? state.calendarMonthlyColumnOrder
+        : CALENDAR_MONTHLY_COLUMNS.map((column) => column.key);
+      return order.map((key) => columnByKey.get(key)).filter(Boolean);
+    }
+
     function renderCalendarMonthlyTable(months) {
       const wrap = els.calendarDetailMonthlyTableWrap;
       if (!wrap) return;
@@ -8991,11 +9001,51 @@
       table.className = "calendar-detail-table calendar-monthly-table";
       const thead = document.createElement("thead");
       const headerRow = document.createElement("tr");
-      CALENDAR_MONTHLY_COLUMNS.forEach((column) => {
+      const columns = getOrderedCalendarMonthlyColumns();
+      columns.forEach((column) => {
         const th = document.createElement("th");
+        th.draggable = true;
         th.dataset.columnKey = column.key;
         if (column.numeric) th.className = "num";
-        if (column.title) th.title = column.title;
+        th.title = column.title
+          ? `${column.title}（可拖动调整列顺序）`
+          : `${column.label}（可拖动调整列顺序）`;
+        th.addEventListener("dragstart", (event) => {
+          draggedCalendarMonthlyColumnKey = column.key;
+          event.dataTransfer.effectAllowed = "move";
+          event.currentTarget.classList.add("dragging");
+        });
+        th.addEventListener("dragend", () => {
+          draggedCalendarMonthlyColumnKey = null;
+          document.querySelectorAll("#calendarDetailMonthlyTableWrap th.drag-over, #calendarDetailMonthlyTableWrap th.dragging").forEach((node) => {
+            node.classList.remove("drag-over", "dragging");
+          });
+        });
+        th.addEventListener("dragover", (event) => {
+          if (!draggedCalendarMonthlyColumnKey) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          event.currentTarget.classList.add("drag-over");
+        });
+        th.addEventListener("dragleave", (event) => {
+          event.currentTarget.classList.remove("drag-over");
+        });
+        th.addEventListener("drop", (event) => {
+          event.preventDefault();
+          event.currentTarget.classList.remove("drag-over");
+          if (!draggedCalendarMonthlyColumnKey || draggedCalendarMonthlyColumnKey === column.key) return;
+          const order = Array.isArray(state.calendarMonthlyColumnOrder)
+            ? [...state.calendarMonthlyColumnOrder]
+            : CALENDAR_MONTHLY_COLUMNS.map((col) => col.key);
+          const from = order.indexOf(draggedCalendarMonthlyColumnKey);
+          const to = order.indexOf(column.key);
+          if (from < 0 || to < 0) return;
+          order.splice(from, 1);
+          order.splice(to, 0, draggedCalendarMonthlyColumnKey);
+          state.calendarMonthlyColumnOrder = order;
+          draggedCalendarMonthlyColumnKey = null;
+          renderCalendarMonthlyTable(months);
+        });
         const sortBtn = createCalendarMonthlySortButton(column.label, column.sortKey);
         if (column.title) sortBtn.title = column.title;
         th.append(sortBtn);
@@ -9006,7 +9056,7 @@
       const tbody = document.createElement("tbody");
       sortCalendarMonthlyRows(months).forEach((row) => {
         const tr = document.createElement("tr");
-        CALENDAR_MONTHLY_COLUMNS.forEach((column) => {
+        columns.forEach((column) => {
           const td = document.createElement("td");
           td.dataset.columnKey = column.key;
           if (column.key === "month") {
@@ -9055,12 +9105,6 @@
             } else {
               deltaLine.className = "calendar-monthly-delta calendar-detail-change-flat";
               deltaLine.textContent = "—";
-            }
-            if (row.shuttlesPerHour !== null && row.shuttlesPerHour !== undefined) {
-              const perHourSpan = document.createElement("span");
-              perHourSpan.className = "calendar-monthly-delta-prev";
-              perHourSpan.textContent = `· ${formatMonthlyFixed2(row.shuttlesPerHour)} 个/h`;
-              deltaLine.append(perHourSpan);
             }
             td.title = hasSixRatio
               ? `按6人折算：6 : ${formatMonthlyFixed2(row.hoursPerSix)} 小时 : ${formatMonthlyFixed2(row.shuttlesPerSix)} 个\n人均时长：${formatMonthlyFixed2(row.hoursPerPerson)} 小时/人\n人均用球：${formatMonthlyFixed2(row.shuttlesPerPerson)} 个/人\n每小时用球：${row.shuttlesPerHour !== null ? `${formatMonthlyFixed2(row.shuttlesPerHour)} 个/小时` : "—"}`
