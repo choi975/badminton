@@ -3679,11 +3679,294 @@
     .calendar-detail-summary {
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
       flex-shrink: 0;
       margin: 0 0 12px;
       color: var(--text);
       line-height: 1.5;
+    }
+
+    .calendar-detail-period-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .calendar-detail-period-controls[hidden],
+    .calendar-detail-monthly-hint[hidden],
+    .calendar-detail-table-wrap[hidden],
+    .calendar-detail-monthly-panel[hidden] {
+      display: none;
+    }
+
+    .calendar-detail-monthly-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .calendar-detail-view-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: auto;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-soft);
+      flex-shrink: 0;
+    }
+
+    .calendar-detail-view-btn {
+      min-height: 30px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .calendar-detail-view-btn:hover {
+      background: rgba(20, 120, 111, 0.08);
+      color: var(--accent-dark);
+    }
+
+    .calendar-detail-view-btn.active {
+      background: #fff;
+      color: var(--accent-dark);
+      box-shadow: 0 1px 3px rgba(23, 37, 34, 0.12);
+    }
+
+    .calendar-detail-monthly-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .calendar-monthly-chart-card {
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px 12px 8px;
+    }
+
+    .calendar-monthly-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .calendar-monthly-metric-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .calendar-monthly-metric-btn {
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .calendar-monthly-metric-btn:hover {
+      border-color: var(--accent);
+      background: #f4faf8;
+      color: var(--accent-dark);
+    }
+
+    .calendar-monthly-metric-btn.active {
+      border-color: #9ecfc7;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .calendar-monthly-legend {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .calendar-monthly-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .calendar-monthly-legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .calendar-monthly-chart {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-color: var(--line-strong) var(--panel-soft);
+    }
+
+    .calendar-monthly-svg {
+      display: block;
+      height: 168px;
+    }
+
+    .calendar-monthly-bar-group {
+      cursor: pointer;
+    }
+
+    .calendar-monthly-bar-group:hover .calendar-monthly-bar-hit,
+    .calendar-monthly-bar-group:focus-visible .calendar-monthly-bar-hit {
+      fill: rgba(20, 120, 111, 0.08);
+    }
+
+    .calendar-monthly-bar-group:focus-visible {
+      outline: none;
+    }
+
+    .calendar-monthly-bar-group:focus-visible .calendar-monthly-bar-hit {
+      stroke: var(--accent);
+      stroke-width: 1.5;
+    }
+
+    .calendar-monthly-table-wrap {
+      flex: 1 1 auto;
+      min-height: 140px;
+    }
+
+    .calendar-monthly-table th,
+    .calendar-monthly-table td {
+      padding: 8px 10px;
+      vertical-align: top;
+    }
+
+    .calendar-monthly-table th.num,
+    .calendar-monthly-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calendar-monthly-table th[data-column-key="month"]:first-child,
+    .calendar-monthly-table td[data-column-key="month"]:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #fff;
+    }
+
+    .calendar-monthly-table th[data-column-key="month"]:first-child {
+      z-index: 3;
+      background: var(--panel-soft);
+    }
+
+    .calendar-monthly-month-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .calendar-monthly-month-btn {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .calendar-monthly-month-btn:hover {
+      background: transparent;
+      color: var(--accent-dark);
+      text-decoration: underline;
+    }
+
+    .calendar-monthly-current-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .calendar-monthly-value-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .calendar-monthly-value-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .calendar-monthly-share {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .calendar-monthly-delta {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .calendar-monthly-delta-prev {
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    @media (max-width: 560px) {
+      .calendar-detail-view-btn {
+        min-height: 34px;
+        padding: 0 10px;
+      }
+      .calendar-detail-monthly-panel {
+        overflow-y: auto;
+      }
+      .calendar-monthly-svg {
+        height: 152px;
+      }
+      .calendar-monthly-table-wrap {
+        flex: 0 0 auto;
+        min-height: 220px;
+      }
     }
 
     .calendar-detail-period {
@@ -5099,11 +5382,32 @@
       </div>
       <div class="modal-body">
         <div id="calendarDetailSummary" class="calendar-detail-summary">
-          <button id="calendarDetailPrevBtn" class="calendar-detail-nav" type="button" aria-label="上个月" aria-controls="calendarDetailTableWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-          <span id="calendarDetailPeriodLabel" class="calendar-detail-period" role="status" aria-live="polite" aria-atomic="true"></span>
-          <button id="calendarDetailNextBtn" class="calendar-detail-nav" type="button" aria-label="下个月" aria-controls="calendarDetailTableWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <div id="calendarDetailPeriodControls" class="calendar-detail-period-controls">
+            <button id="calendarDetailPrevBtn" class="calendar-detail-nav" type="button" aria-label="上个月" aria-controls="calendarDetailTableWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span id="calendarDetailPeriodLabel" class="calendar-detail-period" role="status" aria-live="polite" aria-atomic="true"></span>
+            <button id="calendarDetailNextBtn" class="calendar-detail-nav" type="button" aria-label="下个月" aria-controls="calendarDetailTableWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <span id="calendarDetailMonthlyHint" class="calendar-detail-monthly-hint" hidden></span>
+          <div id="calendarDetailViewSwitch" class="calendar-detail-view-switch" role="tablist" aria-label="详细统计视图">
+            <button id="calendarDetailMembersTab" class="calendar-detail-view-btn active" type="button" role="tab" aria-selected="true" aria-controls="calendarDetailTableWrap">成员统计</button>
+            <button id="calendarDetailMonthlyTab" class="calendar-detail-view-btn" type="button" role="tab" aria-selected="false" aria-controls="calendarDetailMonthlyPanel">月度总览</button>
+          </div>
         </div>
         <div id="calendarDetailTableWrap" class="calendar-detail-table-wrap" role="region" tabindex="0" aria-label="成员详细统计，可上下及左右滚动"></div>
+        <div id="calendarDetailMonthlyPanel" class="calendar-detail-monthly-panel" role="tabpanel" aria-labelledby="calendarDetailMonthlyTab" hidden>
+          <section id="calendarDetailMonthlyChartSection" class="calendar-monthly-chart-card" aria-label="月度趋势图">
+            <div class="calendar-monthly-chart-head">
+              <div class="calendar-monthly-metric-tabs" role="tablist" aria-label="趋势图指标">
+                <button class="calendar-monthly-metric-btn active" type="button" role="tab" aria-selected="true" data-metric="totalParticipants">总人次</button>
+                <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="courtHours">场地总时长</button>
+                <button class="calendar-monthly-metric-btn" type="button" role="tab" aria-selected="false" data-metric="shuttleCount">用球总数</button>
+              </div>
+              <div id="calendarDetailMonthlyLegend" class="calendar-monthly-legend"></div>
+            </div>
+            <div id="calendarDetailMonthlyChart" class="calendar-monthly-chart" role="region" tabindex="0" aria-label="月度趋势图，可左右滚动"></div>
+          </section>
+          <div id="calendarDetailMonthlyTableWrap" class="calendar-detail-table-wrap calendar-monthly-table-wrap" role="region" tabindex="0" aria-label="月度数据对比表，可上下及左右滚动"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -5462,6 +5766,15 @@
       { key: "change", label: "较上期变化", numeric: true, sortKey: "change" },
     ];
 
+    const CALENDAR_MONTHLY_COLUMNS = [
+      { key: "month", label: "月份", numeric: false, sortKey: "month" },
+      { key: "totalParticipants", label: "总人次", numeric: true, sortKey: "totalParticipants", unit: "" },
+      { key: "maleCount", label: "男性人次", numeric: true, sortKey: "maleCount", unit: "", share: true },
+      { key: "femaleCount", label: "女性人次", numeric: true, sortKey: "femaleCount", unit: "", share: true },
+      { key: "courtHours", label: "场地总时长", numeric: true, sortKey: "courtHours", unit: "小时" },
+      { key: "shuttleCount", label: "用球总数", numeric: true, sortKey: "shuttleCount", unit: "个" },
+    ];
+
     const DEFAULT_NEW_MEMBER = Object.freeze({
       name: "",
       gender: "男",
@@ -5563,6 +5876,10 @@
       selectedEstimateShuttleTypeId: "rsl3",
       calendarDetailEntries: [],
       calendarDetailScope: null,
+      calendarDetailView: "members",
+      calendarMonthlyMetric: "totalParticipants",
+      calendarMonthlySort: { key: "month", dir: "desc" },
+      calendarMonthlyRows: [],
       calendarDetailColumnOrder: CALENDAR_DETAIL_COLUMNS.map((column) => column.key),
       calendarDetailSort: { key: "playCount", dir: "desc" },
       calendar: {
@@ -5675,10 +5992,20 @@
       calendarDetailModal: document.getElementById("calendarDetailModal"),
       calendarDetailTitle: document.getElementById("calendarDetailTitle"),
       calendarDetailSummary: document.getElementById("calendarDetailSummary"),
+      calendarDetailPeriodControls: document.getElementById("calendarDetailPeriodControls"),
+      calendarDetailMonthlyHint: document.getElementById("calendarDetailMonthlyHint"),
+      calendarDetailViewSwitch: document.getElementById("calendarDetailViewSwitch"),
+      calendarDetailMembersTab: document.getElementById("calendarDetailMembersTab"),
+      calendarDetailMonthlyTab: document.getElementById("calendarDetailMonthlyTab"),
       calendarDetailPeriodLabel: document.getElementById("calendarDetailPeriodLabel"),
       calendarDetailPrevBtn: document.getElementById("calendarDetailPrevBtn"),
       calendarDetailNextBtn: document.getElementById("calendarDetailNextBtn"),
       calendarDetailTableWrap: document.getElementById("calendarDetailTableWrap"),
+      calendarDetailMonthlyPanel: document.getElementById("calendarDetailMonthlyPanel"),
+      calendarDetailMonthlyChartSection: document.getElementById("calendarDetailMonthlyChartSection"),
+      calendarDetailMonthlyLegend: document.getElementById("calendarDetailMonthlyLegend"),
+      calendarDetailMonthlyChart: document.getElementById("calendarDetailMonthlyChart"),
+      calendarDetailMonthlyTableWrap: document.getElementById("calendarDetailMonthlyTableWrap"),
       chainBtn: document.getElementById("chainBtn"),
       paymentSettingsBtn: document.getElementById("paymentSettingsBtn"),
       chainModal: document.getElementById("chainModal"),
@@ -6074,6 +6401,11 @@
       });
       els.calendarDetailPrevBtn.addEventListener("click", () => shiftCalendarDetail(-1));
       els.calendarDetailNextBtn.addEventListener("click", () => shiftCalendarDetail(1));
+      els.calendarDetailMembersTab?.addEventListener("click", () => setCalendarDetailView("members"));
+      els.calendarDetailMonthlyTab?.addEventListener("click", () => setCalendarDetailView("monthly"));
+      els.calendarDetailMonthlyChartSection?.querySelectorAll(".calendar-monthly-metric-btn").forEach((button) => {
+        button.addEventListener("click", () => setCalendarMonthlyMetric(button.dataset.metric));
+      });
       els.calendarLedgerToggle.addEventListener("click", toggleCalendarLedger);
       els.calendarUnitToggle.addEventListener("click", toggleCalendarUnit);
       els.calendarLevelFilter.addEventListener("change", () => selectCalendarLevelGroup(els.calendarLevelFilter.value));
@@ -8289,11 +8621,419 @@
       openCalendarDetailModal(null, null, CalendarStatistics.recentWeekdayScope(weekday, state.sessions));
     }
 
+    function syncCalendarDetailViewUI() {
+      const view = state.calendarDetailView === "monthly" ? "monthly" : "members";
+      const isMonthly = view === "monthly";
+      if (els.calendarDetailMembersTab) {
+        els.calendarDetailMembersTab.classList.toggle("active", !isMonthly);
+        els.calendarDetailMembersTab.setAttribute("aria-selected", String(!isMonthly));
+      }
+      if (els.calendarDetailMonthlyTab) {
+        els.calendarDetailMonthlyTab.classList.toggle("active", isMonthly);
+        els.calendarDetailMonthlyTab.setAttribute("aria-selected", String(isMonthly));
+      }
+      if (els.calendarDetailPeriodControls) els.calendarDetailPeriodControls.hidden = isMonthly;
+      if (els.calendarDetailMonthlyHint) els.calendarDetailMonthlyHint.hidden = !isMonthly;
+      if (els.calendarDetailTableWrap) els.calendarDetailTableWrap.hidden = isMonthly;
+      if (els.calendarDetailMonthlyPanel) els.calendarDetailMonthlyPanel.hidden = !isMonthly;
+    }
+
+    function setCalendarDetailView(view) {
+      state.calendarDetailView = view === "monthly" ? "monthly" : "members";
+      syncCalendarDetailViewUI();
+      if (state.calendarDetailView === "monthly") renderCalendarMonthlyOverview();
+      else renderCalendarDetailStatistics();
+    }
+
+    function openCalendarMonthFromOverview(year, month) {
+      state.calendarDetailScope = CalendarStatistics.monthScope(year, month);
+      setCalendarDetailView("members");
+    }
+
+    function setCalendarMonthlyMetric(metric) {
+      if (!["totalParticipants", "courtHours", "shuttleCount"].includes(metric)) return;
+      state.calendarMonthlyMetric = metric;
+      els.calendarDetailMonthlyChartSection?.querySelectorAll(".calendar-monthly-metric-btn").forEach((button) => {
+        const active = button.dataset.metric === metric;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      renderCalendarMonthlyChart(Array.isArray(state.calendarMonthlyRows) ? state.calendarMonthlyRows : []);
+    }
+
+    function toggleCalendarMonthlySort(key) {
+      const current = state.calendarMonthlySort || { key: "month", dir: "desc" };
+      state.calendarMonthlySort = current.key === key
+        ? { key, dir: current.dir === "desc" ? "asc" : "desc" }
+        : { key, dir: "desc" };
+      renderCalendarMonthlyTable(Array.isArray(state.calendarMonthlyRows) ? state.calendarMonthlyRows : []);
+    }
+
+    function sortCalendarMonthlyRows(rows) {
+      const { key, dir } = state.calendarMonthlySort || { key: "month", dir: "desc" };
+      const factor = dir === "asc" ? 1 : -1;
+      return [...rows].sort((a, b) => {
+        const difference = key === "month"
+          ? a.key.localeCompare(b.key)
+          : (Number(a[key]) || 0) - (Number(b[key]) || 0);
+        return (difference * factor) || b.key.localeCompare(a.key);
+      });
+    }
+
+    function formatMonthlyMetricDelta(current, previous, isFirstMonth, unit = "") {
+      if (isFirstMonth || previous === null || previous === undefined) {
+        return { text: "首月", cls: "calendar-detail-change-flat", detail: "" };
+      }
+      const changeText = formatCalendarDetailChange(current, previous);
+      const cls = getCalendarDetailChangeClass(changeText);
+      const unitSuffix = unit ? ` ${unit}` : "";
+      return {
+        text: changeText,
+        cls,
+        detail: `上月 ${formatCompactNumber(previous)}${unitSuffix}`,
+      };
+    }
+
+    function createSvgElement(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [key, value] of Object.entries(attrs)) {
+        el.setAttribute(key, String(value));
+      }
+      return el;
+    }
+
+    function renderCalendarMonthlyChartLegend(metric) {
+      if (!els.calendarDetailMonthlyLegend) return;
+      els.calendarDetailMonthlyLegend.replaceChildren();
+      const items = metric === "totalParticipants"
+        ? [
+            { label: "男性", color: "#14786f" },
+            { label: "女性", color: "#d95b8a" },
+          ]
+        : metric === "courtHours"
+          ? [{ label: "场地总时长（小时）", color: "#14786f" }]
+          : [{ label: "用球总数（个）", color: "#c27816" }];
+      items.forEach(({ label, color }) => {
+        const item = document.createElement("span");
+        item.className = "calendar-monthly-legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "calendar-monthly-legend-swatch";
+        swatch.style.background = color;
+        item.append(swatch, document.createTextNode(label));
+        els.calendarDetailMonthlyLegend.append(item);
+      });
+    }
+
+    function renderCalendarMonthlyChart(months) {
+      const container = els.calendarDetailMonthlyChart;
+      if (!container) return;
+      container.replaceChildren();
+      const metric = state.calendarMonthlyMetric || "totalParticipants";
+      if (!months.length) {
+        if (els.calendarDetailMonthlyLegend) els.calendarDetailMonthlyLegend.replaceChildren();
+        const empty = document.createElement("div");
+        empty.className = "empty-hint";
+        empty.style.padding = "24px 0";
+        empty.textContent = "暂无月度数据";
+        container.append(empty);
+        return;
+      }
+
+      renderCalendarMonthlyChartLegend(metric);
+      const height = 168;
+      const padTop = 24;
+      const padBottom = 30;
+      const padLeft = 18;
+      const padRight = 18;
+      const plotHeight = height - padTop - padBottom;
+      const slotWidth = Math.max(68, Math.floor(880 / Math.max(months.length, 1)));
+      const width = Math.max(360, padLeft + padRight + months.length * slotWidth);
+      const barWidth = Math.min(34, Math.max(18, Math.round(slotWidth * 0.48)));
+      const baselineY = padTop + plotHeight;
+      const maxValue = Math.max(1, ...months.map((row) => Number(row[metric]) || 0));
+
+      const svg = createSvgElement("svg", {
+        class: "calendar-monthly-svg",
+        width,
+        height,
+        viewBox: `0 0 ${width} ${height}`,
+        role: "img",
+        "aria-label": metric === "totalParticipants"
+          ? "每月总人次及男女结构趋势图"
+          : metric === "courtHours"
+            ? "每月场地总时长趋势图"
+            : "每月用球总数趋势图",
+      });
+
+      [0, 0.5, 1].forEach((ratio) => {
+        const y = baselineY - ratio * plotHeight;
+        svg.append(createSvgElement("line", {
+          x1: padLeft,
+          y1: y,
+          x2: width - padRight,
+          y2: y,
+          stroke: ratio === 0 ? "#b8c6c3" : "#e6eeec",
+          "stroke-width": ratio === 0 ? 1.2 : 1,
+          ...(ratio > 0 ? { "stroke-dasharray": "3 3" } : {}),
+        }));
+      });
+
+      const linePoints = [];
+      months.forEach((row, index) => {
+        const centerX = padLeft + index * slotWidth + slotWidth / 2;
+        const barX = centerX - barWidth / 2;
+        const group = createSvgElement("g", {
+          class: "calendar-monthly-bar-group",
+          tabindex: "0",
+          role: "button",
+          "aria-label": `查看${row.label}成员统计`,
+        });
+        const title = createSvgElement("title");
+        title.textContent = `${row.label}${row.isCurrentMonth ? "（本月）" : ""}\n总人次：${row.totalParticipants}（男 ${row.maleCount} / 女 ${row.femaleCount}）\n场地总时长：${formatCompactNumber(row.courtHours)} 小时\n用球总数：${formatCompactNumber(row.shuttleCount)} 个\n点击查看该月成员统计`;
+        group.append(title);
+        group.append(createSvgElement("rect", {
+          class: "calendar-monthly-bar-hit",
+          x: padLeft + index * slotWidth + 2,
+          y: 4,
+          width: slotWidth - 4,
+          height: height - 8,
+          rx: 6,
+          fill: "transparent",
+        }));
+
+        const value = Number(row[metric]) || 0;
+        const totalBarHeight = value > 0 ? Math.max(4, (value / maxValue) * plotHeight) : 0;
+        const topY = baselineY - totalBarHeight;
+        if (metric === "totalParticipants") {
+          const maleHeight = value > 0 ? (row.maleCount / value) * totalBarHeight : 0;
+          const femaleHeight = Math.max(0, totalBarHeight - maleHeight);
+          if (maleHeight > 0) {
+            group.append(createSvgElement("rect", {
+              x: barX,
+              y: baselineY - maleHeight,
+              width: barWidth,
+              height: maleHeight,
+              rx: femaleHeight > 0 ? 0 : 4,
+              fill: "#14786f",
+            }));
+          }
+          if (femaleHeight > 0) {
+            group.append(createSvgElement("rect", {
+              x: barX,
+              y: topY,
+              width: barWidth,
+              height: femaleHeight,
+              rx: 4,
+              fill: "#d95b8a",
+            }));
+          }
+        } else {
+          const fillColor = metric === "courtHours" ? "rgba(20, 120, 111, 0.24)" : "rgba(194, 120, 22, 0.24)";
+          const strokeColor = metric === "courtHours" ? "#14786f" : "#c27816";
+          if (totalBarHeight > 0) {
+            group.append(createSvgElement("rect", {
+              x: barX,
+              y: topY,
+              width: barWidth,
+              height: totalBarHeight,
+              rx: 4,
+              fill: fillColor,
+            }));
+          }
+          linePoints.push({ x: centerX, y: topY, color: strokeColor });
+        }
+
+        const valueLabel = createSvgElement("text", {
+          x: centerX,
+          y: Math.max(14, topY - 6),
+          "text-anchor": "middle",
+          "font-size": 11,
+          "font-weight": 700,
+          fill: "#172522",
+        });
+        valueLabel.textContent = metric === "courtHours"
+          ? `${formatCompactNumber(value)}h`
+          : formatCompactNumber(value);
+        group.append(valueLabel);
+
+        const xLabel = createSvgElement("text", {
+          x: centerX,
+          y: baselineY + 18,
+          "text-anchor": "middle",
+          "font-size": 12,
+          "font-weight": row.isCurrentMonth ? 700 : 500,
+          fill: row.isCurrentMonth ? "#a35c00" : "#61706d",
+        });
+        xLabel.textContent = row.shortLabel;
+        group.append(xLabel);
+
+        group.addEventListener("click", () => openCalendarMonthFromOverview(row.year, row.month));
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openCalendarMonthFromOverview(row.year, row.month);
+          }
+        });
+        svg.append(group);
+      });
+
+      if (linePoints.length >= 2) {
+        svg.append(createSvgElement("polyline", {
+          fill: "none",
+          stroke: linePoints[0].color,
+          "stroke-width": 2,
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round",
+          points: linePoints.map((pt) => `${pt.x},${pt.y}`).join(" "),
+          "pointer-events": "none",
+        }));
+      }
+      linePoints.forEach((pt) => {
+        svg.append(createSvgElement("circle", {
+          cx: pt.x,
+          cy: pt.y,
+          r: 3.5,
+          fill: "#fff",
+          stroke: pt.color,
+          "stroke-width": 2,
+          "pointer-events": "none",
+        }));
+      });
+
+      container.append(svg);
+      if (typeof container.scrollWidth === "number" && typeof container.clientWidth === "number" && container.scrollWidth > container.clientWidth) {
+        container.scrollLeft = container.scrollWidth;
+      }
+    }
+
+    function createCalendarMonthlySortButton(label, key) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "calendar-detail-sort-btn";
+      const sort = state.calendarMonthlySort || { key: "month", dir: "desc" };
+      const active = sort.key === key;
+      button.classList.toggle("active", active);
+      button.title = active && sort.dir === "asc" ? "升序" : "降序";
+      button.append(document.createTextNode(label));
+      const arrow = document.createElement("span");
+      arrow.className = "calendar-detail-sort-arrow";
+      arrow.textContent = active ? (sort.dir === "asc" ? "↑" : "↓") : "↕";
+      button.append(arrow);
+      button.addEventListener("click", () => toggleCalendarMonthlySort(key));
+      return button;
+    }
+
+    function renderCalendarMonthlyTable(months) {
+      const wrap = els.calendarDetailMonthlyTableWrap;
+      if (!wrap) return;
+      wrap.replaceChildren();
+      if (!months.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-hint";
+        empty.style.padding = "18px";
+        empty.textContent = "暂无球局记录";
+        wrap.append(empty);
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.className = "calendar-detail-table calendar-monthly-table";
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      CALENDAR_MONTHLY_COLUMNS.forEach((column) => {
+        const th = document.createElement("th");
+        th.dataset.columnKey = column.key;
+        if (column.numeric) th.className = "num";
+        th.append(createCalendarMonthlySortButton(column.label, column.sortKey));
+        headerRow.append(th);
+      });
+      thead.append(headerRow);
+
+      const tbody = document.createElement("tbody");
+      sortCalendarMonthlyRows(months).forEach((row) => {
+        const tr = document.createElement("tr");
+        CALENDAR_MONTHLY_COLUMNS.forEach((column) => {
+          const td = document.createElement("td");
+          td.dataset.columnKey = column.key;
+          if (column.key === "month") {
+            const box = document.createElement("div");
+            box.className = "calendar-monthly-month-cell";
+            const monthBtn = document.createElement("button");
+            monthBtn.type = "button";
+            monthBtn.className = "calendar-monthly-month-btn";
+            monthBtn.textContent = row.label;
+            monthBtn.title = `查看${row.label}的成员详细统计`;
+            monthBtn.addEventListener("click", () => openCalendarMonthFromOverview(row.year, row.month));
+            box.append(monthBtn);
+            if (row.isCurrentMonth) {
+              const badge = document.createElement("span");
+              badge.className = "calendar-monthly-current-badge";
+              badge.textContent = "本月";
+              badge.title = "本月尚未结束，环比仅供参考";
+              box.append(badge);
+            }
+            td.append(box);
+          } else {
+            td.className = "num";
+            const value = Number(row[column.key]) || 0;
+            const valueLine = document.createElement("div");
+            valueLine.className = "calendar-monthly-value-line";
+            const main = document.createElement("span");
+            main.className = "calendar-monthly-value-main";
+            main.textContent = column.unit
+              ? `${formatCompactNumber(value)} ${column.unit}`
+              : formatCompactNumber(value);
+            valueLine.append(main);
+            if (column.share && row.totalParticipants > 0) {
+              const share = document.createElement("span");
+              share.className = "calendar-monthly-share";
+              share.textContent = `(${Math.round(value / row.totalParticipants * 100)}%)`;
+              valueLine.append(share);
+            }
+            const previousValue = row.previous ? Number(row.previous[column.key]) || 0 : null;
+            const delta = formatMonthlyMetricDelta(value, previousValue, row.isFirstMonth, column.unit);
+            const deltaLine = document.createElement("span");
+            deltaLine.className = `calendar-monthly-delta ${delta.cls}`;
+            deltaLine.textContent = delta.text;
+            if (delta.detail) {
+              const prevSpan = document.createElement("span");
+              prevSpan.className = "calendar-monthly-delta-prev";
+              prevSpan.textContent = row.previousGap ? `${delta.detail}（断档）` : delta.detail;
+              deltaLine.append(prevSpan);
+            }
+            td.append(valueLine, deltaLine);
+          }
+          tr.append(td);
+        });
+        tbody.append(tr);
+      });
+
+      table.append(thead, tbody);
+      wrap.append(table);
+    }
+
+    function renderCalendarMonthlyOverview() {
+      const overview = CalendarStatistics.monthlyOverview(state.sessions, {
+        courtPricing: typeof CourtPricing !== "undefined" ? CourtPricing : undefined,
+      });
+      state.calendarMonthlyRows = overview.months;
+      if (els.calendarDetailMonthlyHint) {
+        els.calendarDetailMonthlyHint.textContent = overview.months.length
+          ? `共 ${overview.months.length} 个月 · 点击月份查看成员统计`
+          : "暂无球局记录";
+      }
+      renderCalendarMonthlyChart(overview.months);
+      renderCalendarMonthlyTable(overview.months);
+      if (els.calendarDetailMonthlyTableWrap) els.calendarDetailMonthlyTableWrap.scrollTop = 0;
+    }
+
     function openCalendarDetailModal(_sessions, _title, scope = null) {
       // Keep the aggregate-card entry point, but freeze its scope independently
       // so detail navigation never changes calendar selections or scroll position.
       state.calendarDetailScope = scope || CalendarStatistics.selectionScope(
         state.calendar.selectedDates, state.calendar.year, state.calendar.month);
+      state.calendarDetailView = "members";
+      syncCalendarDetailViewUI();
       renderCalendarDetailStatistics();
       openModal("calendarDetailModal");
     }

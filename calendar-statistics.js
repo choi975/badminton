@@ -112,6 +112,136 @@
     return scope.dates.map(dateLabel).join("、");
   }
 
+  function sessionGenderCounts(session) {
+    let maleCount = 0;
+    let femaleCount = 0;
+    const rows = Array.isArray(session?.players) ? session.players : [];
+    for (const row of rows) {
+      const slots = Math.max(0, Math.floor(Number(row?.slots) || 0));
+      if (!slots) continue;
+      const gender = ["男", "女", "不详"].includes(row.gender)
+        ? row.gender
+        : (row.isFemale ? "女" : "不详");
+      const plusCount = Math.max(0, Math.floor(Number(row.plusCount ?? row.plus_count) || 0));
+      const isCompanion = [true, 1, "1"].includes(row.isCompanion ?? row.is_companion);
+      if (gender !== "女") {
+        maleCount += slots;
+      } else if (isCompanion || (slots === 1 && plusCount === 0)) {
+        femaleCount += slots;
+      } else if (slots > plusCount) {
+        femaleCount += 1;
+        maleCount += slots - 1;
+      } else {
+        maleCount += slots;
+      }
+    }
+    return { totalParticipants: maleCount + femaleCount, maleCount, femaleCount };
+  }
+
+  function sessionCourtHours(session, courtPricing = root.BadmintonCourtPricing) {
+    const rows = Array.isArray(session?.courtPriceRows) && session.courtPriceRows.length
+      ? session.courtPriceRows
+      : [{ count: Number(session?.courtCount) || 0 }];
+    const hours = typeof courtPricing?.totalHours === "function"
+      ? courtPricing.totalHours(rows)
+      : rows.reduce((sum, row) => {
+          const count = Number(row?.count) || 0;
+          const unitHours = Number(row?.hours);
+          return sum + count * (Number.isFinite(unitHours) && unitHours > 0 ? unitHours : 3);
+        }, 0);
+    return Math.round((Number(hours) || 0) * 100) / 100;
+  }
+
+  function sessionShuttleCount(session) {
+    if (Array.isArray(session?.shuttlePriceRows) && session.shuttlePriceRows.length) {
+      return session.shuttlePriceRows.reduce((sum, row) => sum + Math.max(0, Number(row?.count) || 0), 0);
+    }
+    return Math.max(0, Number(session?.shuttleCount) || 0);
+  }
+
+  function monthlyOverview(sessions, options = {}) {
+    const {
+      now = new Date(),
+      currentMonth = today(now).slice(0, 7),
+      courtPricing = root.BadmintonCourtPricing,
+    } = options;
+    const seenIds = new Set();
+    const byMonth = new Map();
+    for (const session of Array.isArray(sessions) ? sessions : []) {
+      if (!validDate(session?.date)) continue;
+      if (session.id != null) {
+        const idKey = String(session.id);
+        if (seenIds.has(idKey)) continue;
+        seenIds.add(idKey);
+      }
+      const key = session.date.slice(0, 7);
+      const year = Number(key.slice(0, 4));
+      const month = Number(key.slice(5, 7));
+      const entry = byMonth.get(key) || {
+        key,
+        year,
+        month,
+        totalParticipants: 0,
+        maleCount: 0,
+        femaleCount: 0,
+        courtHours: 0,
+        shuttleCount: 0,
+      };
+      const counts = sessionGenderCounts(session);
+      entry.totalParticipants += counts.totalParticipants;
+      entry.maleCount += counts.maleCount;
+      entry.femaleCount += counts.femaleCount;
+      entry.courtHours += sessionCourtHours(session, courtPricing);
+      entry.shuttleCount += sessionShuttleCount(session);
+      byMonth.set(key, entry);
+    }
+
+    const sortedKeys = [...byMonth.keys()].sort();
+    const years = new Set(sortedKeys.map((key) => key.slice(0, 4)));
+    const multiYear = years.size > 1;
+    const snapshot = (entry) => ({
+      totalParticipants: entry.totalParticipants,
+      maleCount: entry.maleCount,
+      femaleCount: entry.femaleCount,
+      courtHours: Math.round(entry.courtHours * 100) / 100,
+      shuttleCount: Math.round(entry.shuttleCount * 100) / 100,
+    });
+    const zeroSnapshot = () => ({
+      totalParticipants: 0,
+      maleCount: 0,
+      femaleCount: 0,
+      courtHours: 0,
+      shuttleCount: 0,
+    });
+
+    const months = sortedKeys.map((key, index) => {
+      const entry = byMonth.get(key);
+      const rounded = snapshot(entry);
+      const prevScope = monthScope(entry.year, entry.month - 1);
+      const previousMonthKey = `${String(prevScope.year).padStart(4, "0")}-${String(prevScope.month).padStart(2, "0")}`;
+      const isFirstMonth = index === 0;
+      const hasPreviousMonth = byMonth.has(previousMonthKey);
+      return {
+        key,
+        year: entry.year,
+        month: entry.month,
+        label: `${entry.year}年${entry.month}月`,
+        shortLabel: multiYear ? `${String(entry.year).slice(-2)}/${entry.month}月` : `${entry.month}月`,
+        isCurrentMonth: key === currentMonth,
+        ...rounded,
+        isFirstMonth,
+        previousMonthKey,
+        previousGap: !isFirstMonth && !hasPreviousMonth,
+        previous: isFirstMonth
+          ? null
+          : (hasPreviousMonth ? snapshot(byMonth.get(previousMonthKey)) : zeroSnapshot()),
+      };
+    });
+
+    return { currentMonth, months };
+  }
+
   root.BadmintonCalendarStatistics = Object.freeze({ WEEKDAYS, today, normalizeDates, monthScope,
-    recentWeekdayDates, recentWeekdayScope, selectionScope, navigate, comparisonScope, sessionsForScope, label, describe });
+    recentWeekdayDates, recentWeekdayScope, selectionScope, navigate, comparisonScope, sessionsForScope, label, describe,
+    sessionGenderCounts, sessionCourtHours, sessionShuttleCount, monthlyOverview });
 })(globalThis);

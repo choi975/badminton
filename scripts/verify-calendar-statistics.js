@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../court-pricing.js";
 import "../calendar-statistics.js";
 
 const core = globalThis.BadmintonCalendarStatistics;
@@ -101,6 +102,7 @@ const fixedClock = { ...core,
 };
 let opens = 0, renders = 0;
 const ui = loadPaymentFunctions(["openCalendarMonthDetail", "openCalendarWeekdayDetail", "openCalendarDetailModal",
+  "syncCalendarDetailViewUI",
   "shiftCalendarDetail", "renderCalendarDetailPeriod", "renderCalendarDetailStatistics",
   "getMemberDetailStatsMap", "getMemberStatsMapForSessions", "parseLocalDate"], {
   state, els, CalendarStatistics: fixedClock, projectSessionParticipants: rows => rows,
@@ -185,3 +187,204 @@ const lockedUi = loadPaymentFunctions(["syncCalendarMonthFromViewport"], {
 });
 lockedUi.syncCalendarMonthFromViewport();
 console.log("Calendar month shortcut stays stable during programmatic smooth scrolling.");
+
+// Monthly overview pure functions: gender rules, hours, shuttles, dedupe, gaps, year wrap.
+const overviewSessions = [
+  {
+    id: 101,
+    date: "2026-10-10",
+    courtCount: 2,
+    shuttleCount: 9,
+    shuttlePriceRows: [{ price: 11, count: 6 }, { price: 12, count: 4 }],
+    players: [
+      { slots: 1, gender: "男", isFemale: false, plusCount: 0, isCompanion: false },
+      { slots: 1, gender: "女", isFemale: true, plusCount: 0, isCompanion: false },
+      { slots: 1, gender: "不详", isFemale: false, plusCount: 0, isCompanion: true },
+      { slots: 1, gender: "女", isFemale: true, plusCount: 0, isCompanion: true },
+      { slots: 8, gender: "女", isFemale: false, plusCount: 7, isCompanion: false },
+      { slots: 2, gender: "女", isFemale: true, plusCount: 2, isCompanion: false },
+      { slots: 0, gender: "女", isFemale: true, plusCount: 0, isCompanion: false },
+    ],
+  },
+  // Duplicate session id must be ignored.
+  {
+    id: 101,
+    date: "2026-10-10",
+    courtCount: 9,
+    shuttleCount: 99,
+    players: [{ slots: 10, gender: "男" }],
+  },
+  // Invalid date must be ignored.
+  { id: 102, date: "invalid-date", courtCount: 5, shuttleCount: 5, players: [{ slots: 5, gender: "男" }] },
+  // 2026-11 intentionally omitted to verify gap handling on 2026-12.
+  {
+    id: 103,
+    date: "2026-12-05",
+    courtCount: 1.5,
+    courtPriceRows: [{ price: 70, count: 1 }, { price: 35, count: 1, hours: 1.5 }],
+    shuttleCount: 7,
+    players: [
+      { slots: 2, gender: "男" },
+      { slots: 1, gender: "女" },
+    ],
+  },
+  {
+    id: 104,
+    date: "2027-01-03",
+    courtCount: 1,
+    shuttleCount: 5,
+    players: [
+      { slots: 1, gender: "不详" },
+      { slots: 1, isFemale: true },
+    ],
+  },
+];
+const overviewBefore = structuredClone(overviewSessions);
+const overview = core.monthlyOverview(overviewSessions, {
+  now: "2026-12-30T08:00:00Z",
+  courtPricing: globalThis.BadmintonCourtPricing,
+});
+assert.deepEqual(overviewSessions, overviewBefore, "monthlyOverview must not mutate sessions");
+assert.equal(overview.currentMonth, "2026-12");
+assert.equal(overview.months.length, 3, "only months with sessions are included");
+
+const oct = overview.months[0];
+assert.equal(oct.key, "2026-10");
+assert.equal(oct.label, "2026年10月");
+assert.equal(oct.shortLabel, "26/10月");
+assert.equal(oct.isCurrentMonth, false);
+assert.equal(oct.isFirstMonth, true);
+assert.equal(oct.previous, null);
+assert.equal(oct.previousGap, false);
+assert.equal(oct.maleCount, 11, "unknown=1, male=1, legacy female+7=>7, proxy female+2=>2");
+assert.equal(oct.femaleCount, 3, "self female=1, companion female=1, legacy female self=1");
+assert.equal(oct.totalParticipants, 14);
+assert.equal(oct.maleCount + oct.femaleCount, oct.totalParticipants);
+assert.equal(oct.courtHours, 6);
+assert.equal(oct.shuttleCount, 10, "shuttlePriceRows sum overrides shuttleCount");
+
+const dec = overview.months[1];
+assert.equal(dec.key, "2026-12");
+assert.equal(dec.isCurrentMonth, true);
+assert.equal(dec.isFirstMonth, false);
+assert.equal(dec.previousGap, true);
+assert.equal(dec.previousMonthKey, "2026-11");
+assert.deepEqual(dec.previous, { totalParticipants: 0, maleCount: 0, femaleCount: 0, courtHours: 0, shuttleCount: 0 });
+assert.equal(dec.courtHours, 4.5, "supports half-hour courtPriceRows");
+assert.equal(dec.shuttleCount, 7);
+assert.equal(dec.maleCount, 2);
+assert.equal(dec.femaleCount, 1);
+
+const jan = overview.months[2];
+assert.equal(jan.key, "2027-01");
+assert.equal(jan.shortLabel, "27/1月");
+assert.equal(jan.previousGap, false);
+assert.equal(jan.previousMonthKey, "2026-12", "cross-year previous month points to December");
+assert.equal(jan.previous.totalParticipants, 3);
+assert.equal(jan.previous.courtHours, 4.5);
+assert.equal(jan.maleCount, 1, "missing gender defaults to unknown -> male");
+assert.equal(jan.femaleCount, 1, "isFemale without gender counts as female");
+
+// Same-year short labels drop the year prefix.
+const singleYear = core.monthlyOverview([
+  { id: 1, date: "2026-07-01", courtCount: 1, shuttleCount: 3, players: [{ slots: 1, gender: "男" }] },
+  { id: 2, date: "2026-08-01", courtCount: 1, shuttleCount: 4, players: [{ slots: 1, gender: "女" }] },
+], { now: "2026-08-10T00:00:00Z", courtPricing: globalThis.BadmintonCourtPricing });
+assert.deepEqual(singleYear.months.map((m) => m.shortLabel), ["7月", "8月"]);
+assert.equal(singleYear.months[1].isCurrentMonth, true);
+
+// Exercise view switch, monthly sorting, and drill-down back to members view.
+const mockNode = (tagName = "div") => {
+  const classes = new Set();
+  return {
+    tagName, children: [], dataset: {}, style: {}, attrs: {}, events: {}, hidden: false,
+    scrollTop: 0, scrollLeft: 0, scrollWidth: 0, clientWidth: 0, ownText: "", className: "",
+    get textContent() { return this.ownText + this.children.map((c) => c.textContent).join(""); },
+    set textContent(v) { this.ownText = String(v); this.children = []; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.ownText = ""; this.children = items; },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    addEventListener(k, fn) { this.events[k] = fn; },
+    classList: {
+      add(k) { classes.add(k); }, remove(k) { classes.delete(k); },
+      contains(k) { return classes.has(k); },
+      toggle(k, on) { if (on) classes.add(k); else classes.delete(k); },
+    },
+  };
+};
+const mEls = Object.fromEntries([
+  "calendarDetailMembersTab", "calendarDetailMonthlyTab", "calendarDetailPeriodControls",
+  "calendarDetailMonthlyHint", "calendarDetailTableWrap", "calendarDetailMonthlyPanel",
+  "calendarDetailMonthlyChartSection", "calendarDetailMonthlyLegend",
+  "calendarDetailMonthlyChart", "calendarDetailMonthlyTableWrap",
+].map((k) => [k, mockNode()]));
+mEls.calendarDetailMonthlyChartSection.querySelectorAll = () => [];
+const mState = {
+  sessions: overviewSessions,
+  calendarDetailScope: core.monthScope(2026, 10),
+  calendarDetailView: "members",
+  calendarMonthlyMetric: "totalParticipants",
+  calendarMonthlySort: { key: "month", dir: "desc" },
+  calendarMonthlyRows: [],
+};
+let detailRenders = 0;
+const mUi = loadPaymentFunctions([
+  "syncCalendarDetailViewUI", "setCalendarDetailView", "openCalendarMonthFromOverview",
+  "setCalendarMonthlyMetric", "toggleCalendarMonthlySort", "sortCalendarMonthlyRows",
+  "formatMonthlyMetricDelta", "formatCalendarDetailPercent", "formatCalendarDetailChange",
+  "getCalendarDetailChangeClass", "createSvgElement", "renderCalendarMonthlyChartLegend",
+  "renderCalendarMonthlyChart", "createCalendarMonthlySortButton", "renderCalendarMonthlyTable",
+  "renderCalendarMonthlyOverview",
+], {
+  state: mState, els: mEls, CalendarStatistics: core, CourtPricing: globalThis.BadmintonCourtPricing,
+  CALENDAR_MONTHLY_COLUMNS: [
+    { key: "month", label: "月份", numeric: false, sortKey: "month" },
+    { key: "totalParticipants", label: "总人次", numeric: true, sortKey: "totalParticipants", unit: "" },
+    { key: "maleCount", label: "男性人次", numeric: true, sortKey: "maleCount", unit: "", share: true },
+    { key: "femaleCount", label: "女性人次", numeric: true, sortKey: "femaleCount", unit: "", share: true },
+    { key: "courtHours", label: "场地总时长", numeric: true, sortKey: "courtHours", unit: "小时" },
+    { key: "shuttleCount", label: "用球总数", numeric: true, sortKey: "shuttleCount", unit: "个" },
+  ],
+  formatCompactNumber: (n) => {
+    const r = Math.round(Number(n) * 100) / 100;
+    return Number.isInteger(r) ? String(r) : String(r);
+  },
+  document: {
+    createElement: mockNode,
+    createElementNS: (_ns, tag) => mockNode(tag),
+    createTextNode: (v) => { const n = mockNode("#text"); n.textContent = v; return n; },
+  },
+  renderCalendarDetailStatistics: () => { detailRenders++; },
+});
+mUi.setCalendarDetailView("monthly");
+assert.equal(mEls.calendarDetailTableWrap.hidden, true);
+assert.equal(mEls.calendarDetailMonthlyPanel.hidden, false);
+assert.equal(mEls.calendarDetailPeriodControls.hidden, true);
+assert.equal(mEls.calendarDetailMonthlyHint.hidden, false);
+assert.match(mEls.calendarDetailMonthlyHint.textContent, /共 3 个月/);
+assert.equal(mState.calendarMonthlyRows.length, 3);
+assert.equal(mEls.calendarDetailMonthlyChart.children[0].tagName, "svg");
+const tbodyRows = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
+assert.deepEqual(tbodyRows.map((tr) => tr.children[0].children[0].children[0].textContent), ["2027年1月", "2026年12月", "2026年10月"], "default sort shows latest month first");
+mUi.toggleCalendarMonthlySort("totalParticipants");
+const sortedByTotal = mEls.calendarDetailMonthlyTableWrap.children[0].children[1].children;
+assert.equal(sortedByTotal[0].children[0].children[0].children[0].textContent, "2026年10月");
+mUi.setCalendarMonthlyMetric("courtHours");
+assert.equal(mState.calendarMonthlyMetric, "courtHours");
+assert.match(mEls.calendarDetailMonthlyLegend.textContent, /场地总时长/);
+mUi.setCalendarMonthlyMetric("shuttleCount");
+assert.match(mEls.calendarDetailMonthlyLegend.textContent, /用球总数/);
+mUi.openCalendarMonthFromOverview(2026, 12);
+assert.equal(mState.calendarDetailView, "members");
+assert.deepEqual(mState.calendarDetailScope, { kind: "month", year: 2026, month: 12 });
+assert.equal(mEls.calendarDetailTableWrap.hidden, false);
+assert.equal(mEls.calendarDetailMonthlyPanel.hidden, true);
+assert.equal(detailRenders, 1);
+
+assert.match(html, /id="calendarDetailMembersTab"/);
+assert.match(html, /id="calendarDetailMonthlyTab"/);
+assert.match(html, /id="calendarDetailMonthlyPanel"/);
+assert.match(html, /id="calendarDetailMonthlyChart"/);
+assert.match(html, /id="calendarDetailMonthlyTableWrap"/);
+assert.doesNotMatch(html, /CALENDAR_MONTHLY_COLUMNS\s*=\s*\[[\s\S]*?球局场次/, "monthly overview omits session count column per user preference");
+console.log("Monthly overview passed: gender rules, legacy plus rows, half-hour totals, shuttle rows, dedupe, gap & cross-year deltas, sorting, metric switching, and drill-down.");
