@@ -39,11 +39,12 @@ const api = loadPaymentFunctions([
   collator: new Intl.Collator("zh-Hans-CN", { numeric: true }),
 });
 const { calculatePaymentRates: calculateRates, formatMoney } = api;
-const discountRule = { mode: "discount", amount: 7 };
+const discountRule = { mode: "discount", amount: 4 };
 const rates = (total, count, females) => calculateRates(total, count, females, discountRule);
-assert.deepEqual([rates(115, 4, 1).malePerPerson, rates(115, 4, 1).femalePerPerson], [30.5, 23.5]);
-assert.deepEqual([rates(60, 4, 1).malePerPerson, rates(60, 4, 1).femalePerPerson], [16.75, 9.75], "Discount applies below the old 25 yuan threshold");
-assert.deepEqual([rates(120, 6, 2).malePerPerson, rates(120, 6, 2).femalePerPerson], [22.34, 15.34]);
+assert.deepEqual([rates(115, 4, 1).malePerPerson, rates(115, 4, 1).femalePerPerson], [30, 25]);
+assert.deepEqual([rates(100, 4, 1).malePerPerson, rates(100, 4, 1).femalePerPerson], [26, 22]);
+assert.deepEqual([rates(60, 4, 1).malePerPerson, rates(60, 4, 1).femalePerPerson], [16, 12], "Discount applies below the old 25 yuan threshold");
+assert.deepEqual([rates(120, 6, 2).malePerPerson, rates(120, 6, 2).femalePerPerson], [21.34, 17.34]);
 assert.equal(rates(300, 4, 1).femalePerPerson, 25, "女生每人最高 25 元");
 for (const femaleCount of [0, 3]) {
   const result = rates(100, 3, femaleCount);
@@ -78,9 +79,9 @@ for (let count = 1; count <= 24; count += 1) {
         assert.ok(femaleCents <= 2500);
         if (result.femaleCapApplied) {
           assert.equal(femaleCents, 2500);
-          assert.ok(maleCents - femaleCents > 700);
+          assert.ok(maleCents - femaleCents > 400);
         } else {
-          assert.equal(maleCents - femaleCents, 700);
+          assert.equal(maleCents - femaleCents, 400);
         }
       }
       checked += 1;
@@ -100,14 +101,14 @@ const entries = [
 const payment = api.calculatePayment(entries, 50, 11.3, 5, discountRule);
 assert.equal(payment.payerCount, 4, "Blank entries do not count");
 assert.equal(payment.femaleCount, 2, "Companions use their own gender, not their owner's");
-assert.equal(payment.malePerPerson, 30.13);
-assert.equal(payment.femalePerPerson, 23.13);
+assert.equal(payment.malePerPerson, 28.63);
+assert.equal(payment.femalePerPerson, 24.63);
 const ownerRow = payment.groups.friends.find((row) => row.playerId === 1);
 assert.equal(formatMoney(ownerRow.amount), "53.26");
 assert.equal(ownerRow.guestCount, 1);
 assert.equal(api.getPaymentRowHighlights(ownerRow, true).femaleDiscount, false, "Mixed owner rows should not imply every participant receives the discount");
 const participants = api.buildSessionParticipants(entries, payment);
-assert.deepEqual(participants.map((row) => row.amount), [30.13, 23.13, 30.13, 23.13], "Session amounts retain cent precision");
+assert.deepEqual(participants.map((row) => row.amount), [28.63, 24.63, 28.63, 24.63], "Session amounts retain cent precision");
 assert.equal(participants[1].ownerPlayerId, 1);
 assert.equal(participants[1].isCompanion, true);
 const totalRows = payment.groups.friends.reduce((sum, row) => sum + row.amount, 0);
@@ -115,17 +116,17 @@ assert.equal(formatMoney(totalRows), "106.52");
 assert.equal(formatMoney(participants.reduce((sum, row) => sum + row.amount, 0)), "106.52");
 const copied = api.formatPaymentGroup(payment.groups.friends, true);
 assert.match(copied, /男甲：53\.26元/);
-assert.match(copied, /女丙🌸：23\.13元/);
+assert.match(copied, /女丙🌸：24\.63元/);
 assert.match(copied, /总计：106\.52/);
 assert.equal(api.formatSpecialGroup([{ name: "特殊", amount: 20 }]), "特殊：20.00元");
 const list = node();
-api.renderPaymentGroup(list, payment.groups.friends, { showTotal: true, femaleDiscountApplied: true, femaleDiscount: 7 });
-assert.match(text(list), /少7\.00元/);
+api.renderPaymentGroup(list, payment.groups.friends, { showTotal: true, femaleDiscountApplied: true, femaleDiscount: 4 });
+assert.match(text(list), /少4\.00元/);
 assert.match(text(list), /总计：106\.52/);
 api.renderPaymentCostSummary(50, [{ price: 50, count: 1 }], [{ price: 11.3, count: 5 }], 56.5, payment);
-assert.match(text(els.paymentCostSummary), /30\.13 - 7\.00 = 23\.13元/);
-assert.match(text(els.paymentCostSummary), /50\.00 \+ 56\.50 \+ 7\.00\*2/);
-assert.match(text(api.createEstimateAverageLine(payment)), /男 30\.13 元 \/ 女 23\.13 元/);
+assert.match(text(els.paymentCostSummary), /28\.63 - 4\.00 = 24\.63元/);
+assert.match(text(els.paymentCostSummary), /50\.00 \+ 56\.50 \+ 4\.00\*2/);
+assert.match(text(api.createEstimateAverageLine(payment)), /男 28\.63 元 \/ 女 24\.63 元/);
 assert.match(text(api.createEstimateAverageLine(rates(0, 0, 0))), /0\.00 元/);
 api.renderPaymentCostSummary(100, [], [], 0, rates(100, 3, 3));
 assert.match(text(els.paymentCostSummary), /33\.34元/);
@@ -133,8 +134,8 @@ api.renderPaymentCostSummary(1, [], [], 0, rates(1, 2, 1));
 assert.match(text(els.paymentCostSummary), /1\.00 - 1\.00 = 0\.00元（最低0元）/);
 // Explicit equal split / unspecified pure-function fallback, custom discounts, caps, and single-gender exceptions.
 const share = (result) => [result.malePerPerson, result.femalePerPerson];
-assert.deepEqual(share(rates(114, 4, 2)), [32, 25]);
-assert.deepEqual(share(rates(114.01, 4, 2)), [32.01, 25]);
+assert.deepEqual(share(rates(108, 4, 2)), [29, 25]);
+assert.deepEqual(share(rates(108.01, 4, 2)), [29.01, 25]);
 assert.equal(rates(300, 4, 1).femaleDiscount, 66.67);
 api.renderPaymentCostSummary(300, [], [], 0, rates(300, 4, 1));
 assert.match(text(els.paymentCostSummary), /实际少 A 66\.67 元/);
@@ -212,7 +213,7 @@ state.advancedRows = { court: [{ price: 70, count: 1 }], shuttle: [{ price: 11.3
 for (const name of ["chainInput", "courtFeeInput", "shuttlePriceInput", "shuttleCountInput"]) els[name].value = "1";
 api.resetPaymentRule();
 api.updatePaymentButton();
-assert.deepEqual(state.paymentRule, { mode: "discount", amount: 7 });
+assert.deepEqual(state.paymentRule, { mode: "discount", amount: 4 });
 assert.equal(els.paymentRuleSelect.value, "discount");
 assert.equal(els.paymentRuleAmountField.hidden, false);
 assert.equal(els.paymentRuleAmountInput.disabled, false);
@@ -257,13 +258,15 @@ for (const mode of ["discount", "cap"]) {
   assert.match(text(els.paymentCostSummary), /无需收款/);
 }
 api.resetPaymentRule();
-assert.deepEqual(state.paymentRule, { mode: "discount", amount: 7 });
-assert.equal(els.paymentRuleAmountInput.value, "7");
+assert.deepEqual(state.paymentRule, { mode: "discount", amount: 4 });
+assert.equal(els.paymentRuleAmountInput.value, "4");
 assert.equal(els.paymentRuleAmountInput.attrs["aria-invalid"], "false");
 assert.equal(els.paymentRuleHint.hidden, true);
 assert.equal(els.paymentRuleHint.textContent, "");
 assert.deepEqual(share(api.calculatePayment(entries, 115, 0, 0)), [32.5, 25], "两男两女触发封顶");
-assert.match(paymentHtml, /paymentRule: \{ mode: "discount", amount: 7 \}/);
+assert.match(paymentHtml, /paymentRule: \{ mode: "discount", amount: 4 \}/);
+assert.match(paymentHtml, /id="paymentRuleAmountInput"[^>]*value="4"/);
+assert.match(paymentHtml, /mode === "discount" \? 4/);
 assert.match(paymentHtml, /function openChainForNewDate[\s\S]*?resetPaymentRule\(\)/);
 assert.match(paymentHtml, /paymentRuleSelect\.addEventListener\("change"/);
 assert.match(paymentHtml, /paymentRuleAmountInput\.addEventListener\("input"/);

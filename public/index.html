@@ -5224,7 +5224,7 @@
                   </div>
                   <div id="paymentRuleAmountField" class="field payment-rule-amount">
                     <label id="paymentRuleAmountLabel" for="paymentRuleAmountInput">每位女生少 A（元）</label>
-                    <input id="paymentRuleAmountInput" inputmode="decimal" autocomplete="off" aria-describedby="paymentRuleHint" value="7" required>
+                    <input id="paymentRuleAmountInput" inputmode="decimal" autocomplete="off" aria-describedby="paymentRuleHint" value="4" required>
                   </div>
                 </div>
                 <div class="fee-advanced-group shuttle-type-settings">
@@ -5823,7 +5823,7 @@
       autoFeeDefaults: { fee: 70, shuttle: 4, courts: 1 },
       feeMode: "basic",
       feeHoursUserOwned: false,
-      paymentRule: { mode: "discount", amount: 7 },
+      paymentRule: { mode: "discount", amount: 4 },
       advancedRows: { court: [], shuttle: [] },
       advancedAutoDefaults: null,
       paymentSettingsEditor: {
@@ -6447,7 +6447,7 @@
       els.feeAdvancedBtn.addEventListener("click", toggleFeeMode);
       els.paymentRuleSelect.addEventListener("change", () => {
         const mode = els.paymentRuleSelect.value;
-        state.paymentRule = { mode, amount: mode === "discount" ? 7 : mode === "cap" ? 25 : 0 };
+        state.paymentRule = { mode, amount: mode === "discount" ? 4 : mode === "cap" ? 25 : 0 };
         renderPaymentRuleSettings(true);
         processChain();
       });
@@ -11170,7 +11170,7 @@
     }
 
     function resetPaymentRule() {
-      state.paymentRule = { mode: "discount", amount: 7 };
+      state.paymentRule = { mode: "discount", amount: 4 };
       renderPaymentRuleSettings(true);
     }
 
